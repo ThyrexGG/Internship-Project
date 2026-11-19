@@ -135,10 +135,11 @@ Internship-Project-main/
 │   │
 │   ├── assets/                       # Bundled static assets (hero banners, deck illustrations)
 │   ├── config/                       # Shared app configuration
-│   │   └── legal.js                  # Legal policy version, consent builder & VUE_APP_KYC_MODE gate
+│   │   └── legal.js                  # Legal policy version, consent builder, VUE_APP_KYC_MODE gate, 18+ age check (checkAge) & ID-handling notice text
 │   │
 │   ├── components/                   # Reusable UI components
 │   │   ├── GlobalFooter.vue          # Universal application footer with legal & site navigation
+│   │   ├── PrivacyHighlights.vue     # Privacy marks & short notices: "at a glance" tiles, sign-up notice, ID-step banner, footer strip
 │   │   ├── NotificationDropdown.vue  # Real-time bell dropdown with category filters, unread badges & inline friend-request accept/decline
 │   │   ├── Panorama360Viewer.vue     # Pannellum-based equirectangular 360° panorama viewer (drag to look, scroll to zoom)
 │   │   ├── PropertyImage.vue         # Unified image component with shimmer skeleton & fallback

@@ -22,6 +22,12 @@
 | Remove fake fallback ID number | `VerifyAccountView.vue` | Was `'0102938475'`; now `null`. |
 | Consent record | `users/{uid}.consent`, `verification_requests.consent` | `{version, acceptedAt, source/purpose, kycMode}` — proof of what text was accepted. |
 | Signup consent + 18+ | `LoginView.vue` | Required checkbox (email) and notice (social). |
+| **Age gate (18+)** *(2026-11-16)* | `LoginView.vue`, `ProfileStep.vue`, `checkAge()` in `legal.js` | Sign-up asks for a date of birth and refuses under-18s **before** anything is sent to Firebase. The date is used only for the check and is **not stored**. The optional profile DOB must also be a real date and 18+. |
+| Consent before social sign-up *(2026-11-16)* | `LoginView.vue` | Google sign-up needs the age check + terms box first. A "Log in with Google" for an email that never signed up is undone (account deleted) and the person is sent to Sign up, so no account exists without consent. |
+| Privacy shown in the UI *(2026-11-16)* | `PrivacyHighlights.vue` | "Privacy at a glance" tiles on `/privacy`, a short notice on the sign-up form, an ID-handling banner on the ID step, and a one-line strip in the footer. |
+| Immediate ID feedback *(2026-11-16)* | `IdUploadStep.vue`, `ID_PRIVACY` in `legal.js` | Banner before upload and a status message the moment a photo is chosen or removed. The photo is dropped from memory on retake, on leaving the step, and after submission. Live-mode text promises 30-day deletion, which still needs blocker B5. |
+| ID-card password-recovery now follows `KYC_MODE` *(2026-11-16)* | `LoginView.vue` | It used to send the ID photo to Google Vision in any mode when a key was set, and could invent a random ID number. Now only `live` calls Vision, `test` uses the fixed demo number, and the option is hidden when mode is `off`. |
+| Dev step-bypass bar hidden in production *(2026-11-16)* | `VerifyAccountView.vue` | Production builds no longer show the toolbar that lets anyone jump to any verification step. |
 | Privacy Policy and Terms of Use | `/privacy`, `/terms`, footer | In-app source of truth for user-facing text. |
 | Misleading claims removed | `SuccessStep.vue`, `RentalDashboard.vue`, footer | Removed "256-bit", fake "98.6%", "Est. 15 mins", "Protected by Escrow", "Legally Binding", "© HomeSweet, Inc." |
 
@@ -157,3 +163,4 @@ Cloud Functions needed for B4/B5 need the Blaze plan — the charter lists that 
 | Date | Who | Change |
 |---|---|---|
 | 2026-11-06 | team (drafted with Claude) | v1 |
+| 2026-11-16 | team (with Claude) | Meeting-note changes: age gate, privacy shown in the UI, immediate ID feedback, social sign-up consent, ID-recovery path fixed. Policy text bumped to `2026-11-16-draft` (new consent-record row, ID-photo and Children sections). |

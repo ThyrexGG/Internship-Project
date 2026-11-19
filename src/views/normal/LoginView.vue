@@ -153,6 +153,9 @@
             </p>
           </div>
 
+          <!-- Short privacy notice (signup): the key points, right where people give their details -->
+          <PrivacyHighlights v-if="activeTab === 'signup'" variant="signup" />
+
           <!-- Form -->
           <form class="auth-form" @submit.prevent="handleSubmit">
             <div class="field-group">
@@ -194,6 +197,31 @@
               </div>
             </div>
 
+            <!-- Age gate (signup only). The date is only used to check age and is never saved. -->
+            <div v-if="activeTab === 'signup'" class="field-group">
+              <label class="field-label" for="signup-dob">Date of birth <span class="age-chip">18+</span></label>
+              <div class="input-wrapper">
+                <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <input
+                  id="signup-dob"
+                  v-model="birthDate"
+                  type="date"
+                  :max="todayIso"
+                  min="1900-01-01"
+                  class="field-input"
+                  :class="{ error: errors.birth }"
+                  autocomplete="bday"
+                  :aria-invalid="errors.birth ? 'true' : 'false'"
+                  aria-describedby="signup-dob-note"
+                  @input="errors.birth = ''"
+                />
+              </div>
+              <span v-if="errors.birth" id="signup-dob-note" class="field-error" role="alert">{{ errors.birth }}</span>
+              <span v-else id="signup-dob-note" class="field-hint">HomeSweet is for people aged {{ MIN_AGE }} or over. Used only to check your age. We do not save it.</span>
+            </div>
+
             <div class="field-group">
               <div class="field-label-row">
                 <label class="field-label">Password</label>
@@ -211,7 +239,7 @@
                   placeholder="••••••••"
                   class="field-input"
                   :class="{ error: errors.password }"
-                  autocomplete="current-password"
+                  :autocomplete="activeTab === 'signup' ? 'new-password' : 'current-password'"
                 />
                 <button type="button" class="toggle-pw" @click="showPassword = !showPassword" :aria-label="showPassword ? 'Hide password' : 'Show password'">
                   <svg v-if="!showPassword" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -223,6 +251,7 @@
                 </button>
               </div>
               <span v-if="errors.password" class="field-error">{{ errors.password }}</span>
+              <span v-else-if="activeTab === 'signup'" class="field-hint">At least {{ SIGNUP_MIN_PASSWORD }} characters. Use a password you do not use anywhere else.</span>
             </div>
 
             <!-- Remember me (login only) -->
@@ -240,7 +269,7 @@
                 <input type="checkbox" v-model="acceptTerms" class="check-input" @change="errors.terms = ''" />
                 <span class="check-box" />
                 <span class="check-text">
-                  I am 18 or over and I agree to the
+                  I agree to the
                   <router-link to="/terms" target="_blank" @click.stop>Terms of Use</router-link>
                   and
                   <router-link to="/privacy" target="_blank" @click.stop>Privacy Policy</router-link>.
@@ -254,6 +283,11 @@
               <span v-else>{{ activeTab === 'login' ? 'Log In' : 'Create Account' }}</span>
             </button>
           </form>
+
+          <p v-if="activeTab === 'login'" class="login-privacy-note">
+            We use your email only to sign you in. See our
+            <router-link to="/privacy" target="_blank">Privacy Policy</router-link>.
+          </p>
 
           <!-- Divider -->
           <div class="divider">
@@ -285,7 +319,7 @@
             </button>
           </div>
           <p v-if="activeTab === 'signup'" class="social-consent-note">
-            By continuing with a social account you confirm you are 18 or over and agree to the
+            To sign up with a social account, enter your date of birth and tick the box above first. Continuing means you agree to the
             <router-link to="/terms" target="_blank">Terms of Use</router-link> and
             <router-link to="/privacy" target="_blank">Privacy Policy</router-link>.
           </p>
@@ -321,10 +355,11 @@
             >
               Phone
             </button>
-            <button 
-              type="button" 
-              class="method-btn" 
-              :class="{ active: resetMethod === 'id_card' }" 
+            <button
+              v-if="KYC_MODE !== 'off'"
+              type="button"
+              class="method-btn"
+              :class="{ active: resetMethod === 'id_card' }"
               @click="resetMethod = 'id_card'"
             >
               ID Card
@@ -385,6 +420,7 @@
                 />
               </div>
               <span v-if="errors.resetIdNumber" class="field-error">{{ errors.resetIdNumber }}</span>
+              <p class="id-reset-note" role="note">{{ idResetNotice }}</p>
               
               <!-- ID Card Upload Scanner -->
               <div class="id-scanner-upload" @click="triggerIdCardUpload">
@@ -564,9 +600,10 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { auth, db } from '../../firebase'
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth'
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo, signOut } from 'firebase/auth'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
-import { buildConsentRecord } from '../../config/legal'
+import { buildConsentRecord, checkAge, MIN_AGE, KYC_MODE, DEMO_ID_NUMBER, ID_PRIVACY } from '../../config/legal'
+import PrivacyHighlights from '../../components/PrivacyHighlights.vue'
 import heroImage from '@/assets/hero_sunset_deck.png'
 
 const router = useRouter()
@@ -586,13 +623,29 @@ const firstName = ref('')
 const lastName = ref('')
 const rememberMe = ref(false)
 const acceptTerms = ref(false)
+const birthDate = ref('') // only used for the age check; never sent anywhere or saved
 const showPassword = ref(false)
 const isLoading = ref(false)
+
+// New accounts need a slightly stronger password than the Firebase minimum (6).
+// Login still accepts 6+, so older accounts are not locked out.
+const SIGNUP_MIN_PASSWORD = 8
+
+// Latest date the date picker allows (today)
+const todayIso = computed(() => {
+  const d = new Date()
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+})
+
+// Shown under the ID-card recovery option: says what happens to the photo in the current mode
+const idResetNotice = computed(() => ID_PRIVACY[KYC_MODE === 'live' ? 'live' : 'test'].short)
 
 const errors = reactive({
   email: '',
   password: '',
   terms: '',
+  birth: '',
   resetEmail: '',
   resetPhone: '',
   resetIdNumber: '',
@@ -639,69 +692,83 @@ function triggerIdCardUpload() {
   }
 }
 
-function handleIdCardFileChange(e) {
+async function handleIdCardFileChange(e) {
   const file = e.target.files[0]
-  if (file) {
-    idCardFile.value = file
-    idCardPreview.value = URL.createObjectURL(file)
-    isScanningIdCard.value = true
-    showToast('Scanning ID Card with Cloud Vision OCR...', 'info')
-    
+  if (!file) return
+  idCardFile.value = file
+  idCardPreview.value = URL.createObjectURL(file)
+  isScanningIdCard.value = true
+
+  let detectedId = ''
+  const apiKey = process.env.VUE_APP_GOOGLE_CLOUD_VISION_API_KEY
+  const keyIsSet = apiKey && !apiKey.includes('placeholder') && !apiKey.includes('your_') && apiKey !== 'YOUR_VISION_API_KEY_HERE'
+
+  // Only 'live' mode may send an ID photo to Google Cloud Vision (same rule as the verification flow).
+  // In 'test' mode the photo never leaves this device and we use the fixed demo number instead.
+  if (KYC_MODE === 'live' && keyIsSet) {
+    showToast('Reading your ID number...', 'info')
     try {
-      const reader = new FileReader()
-      reader.onload = async (evt) => {
-        const base64Content = evt.target.result.split(',')[1]
-        const apiKey = process.env.VUE_APP_GOOGLE_MAPS_API_KEY || process.env.VUE_APP_VISION_API_KEY
-        
-        let detectedId = ''
-        if (apiKey && !apiKey.includes('placeholder')) {
-          try {
-            const resp = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                requests: [{
-                  image: { content: base64Content },
-                  features: [{ type: 'TEXT_DETECTION' }]
-                }]
-              })
-            })
-            const data = await resp.json()
-            const fullText = data.responses?.[0]?.fullTextAnnotation?.text || ''
-            const numMatch = fullText.match(/\b\d{9,12}\b/)
-            if (numMatch) {
-              detectedId = numMatch[0]
-            }
-          } catch (apiErr) {
-            console.warn('Vision API error in LoginView:', apiErr)
-          }
-        }
-        
-        if (!detectedId) {
-          detectedId = '982' + Math.floor(100000 + Math.random() * 900000)
-        }
-        
-        isScanningIdCard.value = false
-        resetIdNumber.value = detectedId
-        showToast(`ID Card scanned successfully! ID: ${detectedId}`, 'success')
-      }
-      reader.readAsDataURL(file)
-    } catch (err) {
-      isScanningIdCard.value = false
-      resetIdNumber.value = '982104753'
-      showToast('ID Card scanned successfully!', 'success')
+      const base64Content = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = evt => resolve(evt.target.result.split(',')[1])
+        reader.onerror = reject
+        reader.readAsDataURL(file)
+      })
+      const resp = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requests: [{ image: { content: base64Content }, features: [{ type: 'TEXT_DETECTION' }] }]
+        })
+      })
+      const data = await resp.json()
+      const fullText = data.responses?.[0]?.fullTextAnnotation?.text || ''
+      const numMatch = fullText.match(/\b\d{9,12}\b/)
+      if (numMatch) detectedId = numMatch[0]
+    } catch (apiErr) {
+      console.warn('Vision API error in LoginView:', apiErr)
     }
+  } else {
+    await new Promise(resolve => setTimeout(resolve, 900))
+    detectedId = DEMO_ID_NUMBER
+  }
+
+  isScanningIdCard.value = false
+  if (detectedId) {
+    resetIdNumber.value = detectedId
+    // Do not echo the number back in a toast: it would sit on screen for anyone nearby.
+    showToast('ID number read. ' + idResetNotice.value, 'success')
+  } else {
+    showToast("We couldn't read the number. Please type it in.", 'error')
   }
 }
 
-function validate() {
-  errors.email = ''; errors.password = ''; errors.terms = ''; let valid = true
-  if (activeTab.value === 'signup' && !acceptTerms.value) {
-    errors.terms = 'Please accept the Terms of Use and Privacy Policy to create an account.'
-    valid = false
+// Age + terms checks for creating an account (used by email sign-up and social sign-up).
+// Runs before anything is sent to Firebase, so an under-18 attempt saves nothing.
+function validateSignupGate() {
+  errors.terms = ''; errors.birth = ''
+  let ok = true
+  const age = checkAge(birthDate.value)
+  if (age === 'invalid') {
+    errors.birth = 'Please enter your date of birth.'
+    ok = false
+  } else if (age === 'minor') {
+    errors.birth = `HomeSweet is only for people aged ${MIN_AGE} or over, so we cannot create your account. Nothing you typed has been saved.`
+    ok = false
   }
+  if (!acceptTerms.value) {
+    errors.terms = 'Please accept the Terms of Use and Privacy Policy to create an account.'
+    ok = false
+  }
+  return ok
+}
+
+function validate() {
+  errors.email = ''; errors.password = ''; errors.terms = ''; errors.birth = ''; let valid = true
+  if (activeTab.value === 'signup' && !validateSignupGate()) valid = false
   if (!email.value || !/\S+@\S+\.\S+/.test(email.value)) { errors.email = 'Please enter a valid email.'; valid = false }
-  if (!password.value || password.value.length < 6) { errors.password = 'Password must be at least 6 characters.'; valid = false }
+  const minPassword = activeTab.value === 'signup' ? SIGNUP_MIN_PASSWORD : 6
+  if (!password.value || password.value.length < minPassword) { errors.password = `Password must be at least ${minPassword} characters.`; valid = false }
   if (activeTab.value === 'signup' && (!firstName.value.trim() || !lastName.value.trim())) { 
     showToast('Please enter your first and last name.', 'error'); 
     valid = false;
@@ -755,6 +822,12 @@ async function handleSubmit() {
       showToast('This email is already registered. Please log in.', 'error')
     } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
       showToast('Invalid email or password.', 'error')
+    } else if (error.code === 'auth/weak-password') {
+      showToast('Please choose a stronger password.', 'error')
+    } else if (error.code === 'auth/too-many-requests') {
+      showToast('Too many attempts. Please wait a few minutes and try again.', 'error')
+    } else if (error.code === 'auth/network-request-failed') {
+      showToast('Network problem. Please check your connection and try again.', 'error')
     } else {
       showToast(error.message, 'error')
     }
@@ -765,11 +838,21 @@ async function handleSubmit() {
 
 async function handleSocial(provider) {
   if (provider === 'google') {
+    // Creating an account needs the age check and consent first, before the popup opens.
+    if (activeTab.value === 'signup' && !validateSignupGate()) return
     const googleProvider = new GoogleAuthProvider()
     try {
       const result = await signInWithPopup(auth, googleProvider)
       const user = result.user
-      
+
+      // "Log in" with a Google account that has never signed up would silently create an
+      // account with no age check or consent. Undo that and send the person to Sign up.
+      if (getAdditionalUserInfo(result)?.isNewUser && activeTab.value !== 'signup') {
+        try { await user.delete() } catch (delErr) { await signOut(auth) }
+        showToast('No account found for this Google login. Please use Sign up first.', 'error')
+        return
+      }
+
       // Split user.displayName into firstName and lastName, and fetch profile picture (photoURL)
       const displayName = user.displayName || ''
       const nameParts = displayName.trim().split(/\s+/)
@@ -1342,6 +1425,14 @@ function handleGuest() { router.push('/home') }
 .toggle-pw:hover { color: #2A2421; }
 
 .field-error { font-size: 0.72rem; color: #dc2626; font-weight: 500; }
+.field-hint { font-size: 0.72rem; color: #6B5D5D; line-height: 1.4; }
+.age-chip {
+  display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px;
+  background: #FEF3C7; color: #78350F; font-size: 0.68rem; font-weight: 800; vertical-align: 1px;
+}
+.login-privacy-note { font-size: 0.75rem; color: #6B5D5D; text-align: center; margin: -4px 0 4px; line-height: 1.5; }
+.login-privacy-note a { color: #473B3B; text-decoration: underline; font-weight: 600; }
+.id-reset-note { font-size: 0.75rem; color: #14532D; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 6px 10px; margin-top: 6px; line-height: 1.4; }
 
 /* Remember me */
 .remember-row { display: flex; align-items: center; margin: 4px 0; }

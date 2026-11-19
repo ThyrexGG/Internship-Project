@@ -42,12 +42,18 @@
         
         <div class="field-item">
           <label class="field-label">Date of Birth</label>
-          <input 
-            type="text" 
-            v-model="profile.dob" 
-            placeholder="dd/mm/yyyy" 
-            class="custom-input" 
+          <input
+            type="text"
+            v-model="profile.dob"
+            placeholder="dd/mm/yyyy"
+            class="custom-input"
+            inputmode="numeric"
+            autocomplete="bday"
+            :aria-invalid="dobError ? 'true' : 'false'"
+            aria-describedby="profile-dob-error"
+            @input="dobError = ''"
           />
+          <span v-if="dobError" id="profile-dob-error" class="dob-error" role="alert">{{ dobError }}</span>
         </div>
 
         <div class="field-item">
@@ -237,6 +243,7 @@ import { ref, reactive, onMounted, nextTick } from 'vue'
 import { auth, db, storage } from '../../firebase'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
+import { checkAge, MIN_AGE } from '../../config/legal'
 
 const emit = defineEmits(['complete', 'skip'])
 
@@ -262,6 +269,7 @@ const lastTouchDist = ref(0)
 let originalImage = null
 let croppedBlob = null
 
+const dobError = ref('')
 const profile = reactive({
   dob: '',
   gender: '',
@@ -542,6 +550,18 @@ function handleSkip() {
 }
 
 async function handleSaveAndContinue() {
+  // Age limit: a date of birth, if given, must be a real date and show 18 or over
+  if (profile.dob && profile.dob.trim()) {
+    const age = checkAge(profile.dob)
+    if (age === 'invalid') {
+      dobError.value = 'Please use the format dd/mm/yyyy, for example 15/06/1998.'
+      return
+    }
+    if (age === 'minor') {
+      dobError.value = `HomeSweet is only for people aged ${MIN_AGE} or over, so we cannot save this date.`
+      return
+    }
+  }
   isSaving.value = true
   try {
     if (auth.currentUser) {
@@ -725,6 +745,14 @@ async function handleSaveAndContinue() {
   font-size: 0.86rem;
   font-weight: 600;
   color: #5C4E4E;
+}
+
+.dob-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #B91C1C;
 }
 
 .custom-input {

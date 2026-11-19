@@ -44,6 +44,7 @@
     <div class="footer-bottom">
       <div class="footer-legal">
         © 2026 HomeSweet &middot; student project
+        <PrivacyHighlights variant="strip" />
       </div>
       <div class="footer-social">
         <span class="language">
@@ -58,6 +59,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
+import PrivacyHighlights from './PrivacyHighlights.vue'
 
 const router = useRouter()
 

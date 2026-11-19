@@ -25,6 +25,8 @@
         <h1>Privacy Policy</h1>
         <p class="legal-meta">Version {{ LEGAL_VERSION }} &middot; Last updated {{ LEGAL_UPDATED }}</p>
 
+        <PrivacyHighlights variant="glance" @jump="jumpTo" />
+
         <h2>1. Who we are</h2>
         <p>
           HomeSweet is a student housing and roommate web app built by a student team at CamTech as a university
@@ -32,7 +34,7 @@
           make a request, use <strong>Settings &rarr; Help</strong> in the app.
         </p>
 
-        <h2>2. What we collect and why</h2>
+        <h2 id="sec-collect">2. What we collect and why</h2>
         <div class="legal-table-wrap">
           <table class="legal-table">
             <thead>
@@ -40,6 +42,7 @@
             </thead>
             <tbody>
               <tr><td>Account details: name, email, role (tenant or landlord), sign-in method</td><td>To create and secure your account.</td></tr>
+              <tr><td>Consent record: which version of this policy you accepted, and when. (Not your date of birth: see section 8.)</td><td>To show you agreed, and to ask again if the policy changes in a big way.</td></tr>
               <tr><td>Profile details you choose to add: phone, date of birth, gender, university, job, hobbies, photo</td><td>To show your profile and to suggest compatible roommates.</td></tr>
               <tr><td>Listings, photos, favourites, feed posts, friend requests, roommate requests</td><td>To run the marketplace and social features.</td></tr>
               <tr><td>Messages and attachments you send in chat</td><td>To deliver them to the person you are talking to.</td></tr>
@@ -52,7 +55,7 @@
           We do not sell your data and we do not use it for advertising. We only use it for the purposes in this table.
         </p>
 
-        <h2>3. Identity verification (KYC)</h2>
+        <h2 id="sec-kyc">3. Identity verification (KYC)</h2>
         <ul>
           <li><strong>It is optional.</strong> You can use HomeSweet without verifying.</li>
           <li>
@@ -61,17 +64,23 @@
             face</strong>. In this mode your ID image is not sent to any third-party service.
           </li>
           <li>
+            <strong>Your ID photo is never saved by HomeSweet.</strong> It stays in your browser, is cleared as soon as you
+            finish or leave the page, and you see a notice about this when you upload it.
+          </li>
+          <li>
             <strong>Live mode.</strong> Real identity checks will only be switched on after the team has finished its
             data-protection review. If that happens you will get a separate consent screen that states exactly what is
-            collected, who can see it, and how long it is kept, and you can say no.
+            collected, who can see it, and how long it is kept, and you can say no. In live mode the photo would be sent
+            once to Google Cloud Vision to read the ID number.
           </li>
           <li>
             In the current version the face comparison and liveness check run inside your browser. Your selfie is not
-            uploaded or stored. Only the match result, a liveness yes/no, the document type and the submission time are saved.
+            uploaded or stored. Only the ID number read from the document (in test mode a fixed demo number), the match result,
+            a liveness yes/no, the document type and the submission time are saved.
           </li>
         </ul>
 
-        <h2>4. Who can see your data</h2>
+        <h2 id="sec-who">4. Who can see your data</h2>
         <ul>
           <li><strong>Other users:</strong> your name, photo and the profile fields you fill in can be seen by signed-in users. Do not put information in your profile that you would not want other users to see.</li>
           <li><strong>The counterparty to a conversation or application:</strong> a landlord sees your application; a tenant sees a landlord's listing and profile.</li>
@@ -84,7 +93,7 @@
         </ul>
         <p>We will disclose data to authorities only where the law requires it.</p>
 
-        <h2>5. How long we keep it</h2>
+        <h2 id="sec-keep">5. How long we keep it</h2>
         <ul>
           <li><strong>Account and profile data:</strong> until you delete your account, or until the course project ends and the test database is wiped, whichever is earlier.</li>
           <li><strong>Verification submissions:</strong> test-mode submissions are deleted when the test round that produced them is complete. If live mode is ever enabled, verification data will be deleted within 30 days of a decision unless the law requires otherwise.</li>
@@ -92,7 +101,7 @@
           <li><strong>Payment records:</strong> the project currently runs demonstration payments only. No real money moves through HomeSweet.</li>
         </ul>
 
-        <h2>6. Your choices</h2>
+        <h2 id="sec-choices">6. Your choices</h2>
         <p>
           You can ask to see, correct, export or delete the data we hold about you, and you can withdraw consent at any
           time. Withdrawing consent does not affect what we did before. Contact us through Settings &rarr; Help. We aim to
@@ -106,8 +115,18 @@
           If we learn of a breach affecting your data we will tell affected users without undue delay.
         </p>
 
-        <h2>8. Children</h2>
-        <p>HomeSweet is for people aged 18 and over. Do not create an account if you are younger.</p>
+        <h2 id="sec-children">8. Children and age limit</h2>
+        <p>
+          <span class="legal-age-badge" aria-hidden="true">18+</span>
+          HomeSweet is for people aged <strong>18 and over</strong>, tenants and landlords alike. We do not knowingly
+          collect data from anyone younger.
+        </p>
+        <ul>
+          <li>When you sign up we ask for your date of birth <strong>only to check your age, and we do not save it</strong>. If you are under 18 we do not create the account and nothing you typed is kept.</li>
+          <li>If you later add a date of birth to your profile, it is saved as a profile detail (see sections 2 and 4) and must show you are 18 or over.</li>
+          <li>If we learn that an account belongs to someone under 18, we will delete it.</li>
+          <li>Because accounts are adults only, the rental, roommate and verification features are adults only too.</li>
+        </ul>
 
         <h2>9. Changes to this policy</h2>
         <p>
@@ -201,11 +220,22 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LEGAL_VERSION, LEGAL_UPDATED } from '../../config/legal'
+import PrivacyHighlights from '../../components/PrivacyHighlights.vue'
 
 const route = useRoute()
 const router = useRouter()
 
 const doc = computed(() => (route.name === 'Terms' ? 'terms' : 'privacy'))
+
+// Scroll to a section of the policy (from the "at a glance" tiles)
+function jumpTo(id) {
+  const el = document.getElementById(id)
+  if (!el) return
+  const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+  el.setAttribute('tabindex', '-1')
+  el.focus({ preventScroll: true })
+}
 
 function goBack() {
   if (window.history.length > 1) router.back()
@@ -283,7 +313,18 @@ function goBack() {
   margin: 0 0 4px;
 }
 .legal-meta { color: #6B5D5D; font-size: 0.8125rem; margin: 0 0 20px; }
-.legal-article h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+.legal-article h2 { font-size: 1.05rem; margin: 24px 0 8px; scroll-margin-top: 76px; }
+.legal-article h2:focus { outline: none; }
+.legal-age-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  color: #78350F;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
 .legal-article p,
 .legal-article li { font-size: 0.9375rem; line-height: 1.65; color: var(--color-text-secondary, #5C4E4E); }
 .legal-article ul { padding-left: 20px; margin: 8px 0; }

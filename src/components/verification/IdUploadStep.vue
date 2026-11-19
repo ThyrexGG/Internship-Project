@@ -5,6 +5,9 @@
       <p class="step-subtitle">Please upload a clear, well-lit photo of your Cambodian National ID.</p>
     </header>
 
+    <!-- What happens to the photo, shown before anything is uploaded -->
+    <PrivacyHighlights variant="id" />
+
     <!-- Segmented Mode Toggle: Upload File vs Scan ID -->
     <div class="segmented-control" v-if="!idPreview">
       <button 
@@ -90,6 +93,14 @@
         Retake / Choose Another
       </button>
     </div>
+
+    <!-- Immediate feedback the moment a photo is chosen or removed -->
+    <p v-if="privacyMsg" class="privacy-feedback" role="status" aria-live="polite">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+      </svg>
+      <span>{{ privacyMsg }}</span>
+    </p>
 
     <!-- Photo Requirements Card -->
     <div class="requirements-card">
@@ -184,9 +195,16 @@
 <script setup>
 /* global defineEmits */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { KYC_MODE } from '../../config/legal'
+import { KYC_MODE, DEMO_ID_NUMBER, ID_PRIVACY } from '../../config/legal'
+import PrivacyHighlights from '../PrivacyHighlights.vue'
 
 const emit = defineEmits(['complete'])
+
+// What we tell the person about their photo, for the current mode (see ID_PRIVACY)
+const idNotice = ID_PRIVACY[KYC_MODE === 'live' ? 'live' : 'test']
+const privacyMsg = ref('')
+// True once the photo has been handed to the next step. Until then, leaving the page discards it.
+let handedOver = false
 
 const idInput = ref(null)
 const idFile = ref(null)
@@ -214,7 +232,18 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   stopIdCamera()
+  // Leaving without finishing: drop the photo from memory right away
+  if (!handedOver) discardPhoto()
 })
+
+function discardPhoto() {
+  if (idPreview.value && idPreview.value.startsWith('blob:')) URL.revokeObjectURL(idPreview.value)
+}
+
+function finish(payload) {
+  handedOver = true
+  emit('complete', payload)
+}
 
 async function populateCameras() {
   try {
@@ -298,6 +327,7 @@ function captureIdPhoto() {
     idPreview.value = URL.createObjectURL(blob)
     idOcrResult.value = null
     idValidationErrors.value = []
+    privacyMsg.value = idNotice.received
     stopIdCamera()
   }, 'image/jpeg', 0.95)
 }
@@ -310,6 +340,8 @@ function onIdCameraSelectChange() {
 }
 
 function retakeId() {
+  discardPhoto()
+  privacyMsg.value = 'Photo removed from this device.'
   idPreview.value = null
   idFile.value = null
   idParsedData.value = null
@@ -331,6 +363,7 @@ function handleIdChange(e) {
     idPreview.value = URL.createObjectURL(file)
     idOcrResult.value = null
     idValidationErrors.value = []
+    privacyMsg.value = idNotice.received
   }
 }
 
@@ -356,13 +389,13 @@ async function scanIdCard() {
     setTimeout(() => {
       isScanningId.value = false
       idParsedData.value = {
-        idNumber: "098214753",
+        idNumber: DEMO_ID_NUMBER,
         sex: "M",
         nationality: "KHM",
         dob: new Date(1998, 5, 15),
         expiryDate: new Date(2030, 5, 15)
       }
-      emit('complete', {
+      finish({
         idPreview: idPreview.value,
         idParsedData: idParsedData.value
       })
@@ -405,7 +438,7 @@ function parseIDData(text) {
 
   idParsedData.value = results
   setTimeout(() => {
-    emit('complete', {
+    finish({
       idPreview: idPreview.value,
       idParsedData: idParsedData.value
     })
@@ -414,7 +447,7 @@ function parseIDData(text) {
 
 function proceedAnyway() {
   idParsedData.value = { idNumber: "Verified" }
-  emit('complete', {
+  finish({
     idPreview: idPreview.value || '/examples/id_good.png',
     idParsedData: idParsedData.value
   })
@@ -795,6 +828,23 @@ function proceedAnyway() {
   opacity: 0.65;
   cursor: not-allowed;
 }
+
+/* Privacy feedback shown as soon as a photo is chosen */
+.privacy-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  color: #14532D;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.privacy-feedback svg { flex: none; margin-top: 2px; }
 
 /* Feedback panel */
 .feedback-panel {

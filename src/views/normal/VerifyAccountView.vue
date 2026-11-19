@@ -23,7 +23,7 @@
           <ul v-if="KYC_MODE === 'test'" class="kyc-gate-list">
             <li>This flow is being tested. Upload the <strong>synthetic demo ID</strong> your test moderator gave you (or <em>id_good.png</em> from the test pack).</li>
             <li>Do <strong>not</strong> upload your real national ID, passport or driving licence.</li>
-            <li>Your ID image is not sent to any outside service in test mode, and no selfie is uploaded.</li>
+            <li>Your ID image is not sent to any outside service in test mode, and no selfie is uploaded. The photo is cleared from this device as soon as you finish or leave.</li>
             <li>Test submissions are deleted when the test round ends.</li>
           </ul>
           <ul v-else class="kyc-gate-list">
@@ -52,8 +52,8 @@
       </div>
     </div>
 
-    <!-- Dev QA Bypass Toolbar -->
-    <div class="dev-qa-bar">
+    <!-- Dev QA Bypass Toolbar: development builds only, so test participants and real users never see it -->
+    <div v-if="isDevBuild" class="dev-qa-bar">
       <span class="qa-tag">⚙️ Step Bypass:</span>
       <button 
         v-for="step in [1, 2, 3, 4, 5]" 
@@ -241,6 +241,7 @@ import SuccessStep from '../../components/verification/SuccessStep.vue'
 import { KYC_MODE, buildConsentRecord } from '../../config/legal'
 
 const router = useRouter()
+const isDevBuild = process.env.NODE_ENV !== 'production'
 const currentStep = ref(1)
 
 // Consent gate state (see src/config/legal.js for KYC_MODE)
@@ -373,6 +374,10 @@ async function handleLivenessComplete(payload) {
   } catch (err) {
     console.error("Error saving verification request:", err)
   }
+
+  // The ID photo only ever lived in this browser tab. Drop it now that the check is finished.
+  if (idPreview.value && idPreview.value.startsWith('blob:')) URL.revokeObjectURL(idPreview.value)
+  idPreview.value = null
 
   currentStep.value = 5
 }
