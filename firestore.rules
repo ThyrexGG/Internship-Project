@@ -17,7 +17,7 @@ service cloud.firestore {
       return isAuthenticated() && (
         request.auth.token.admin == true ||
         // Email match only counts if the email is verified; otherwise anyone could sign up with an admin address.
-        (request.auth.token.email in ['admin@homesweet.com', 'thyrexgg@gmail.com'] &&
+        (request.auth.token.email in ['admin@homesweet.com', 'thyrexgg@gmail.com', 'tesbonnathyrak@gmail.com'] &&
          request.auth.token.email_verified == true) ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')

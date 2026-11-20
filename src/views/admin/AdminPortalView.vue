@@ -1763,7 +1763,7 @@ function switchTab(tab) {
 
 // Client-side convenience check only. The real protection is firestore.rules / storage.rules,
 // which re-check admin status on every read and write. Keep this list in sync with the rules.
-const ADMIN_EMAILS = ['admin@homesweet.com', 'thyrexgg@gmail.com']
+const ADMIN_EMAILS = ['admin@homesweet.com', 'thyrexgg@gmail.com', 'tesbonnathyrak@gmail.com']
 
 function waitForAuthUser() {
   return new Promise((resolve) => {
