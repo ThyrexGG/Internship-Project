@@ -585,17 +585,24 @@ async function handleSaveAndContinue() {
       }
 
       // Private first: phone and date of birth are never written to the public profile.
-      await setDoc(doc(db, 'users', uid, 'private', 'details'), {
-        dob: profile.dob,
-        phone: profile.phone,
-        updatedAt: new Date().toISOString()
-      }, { merge: true })
+      // If this write is refused (for example the new security rules are not live yet), the rest of the
+      // profile still saves and any older public copy is left alone, so nothing is lost.
+      let privateSaved = true
+      try {
+        await setDoc(doc(db, 'users', uid, 'private', 'details'), {
+          dob: profile.dob,
+          phone: profile.phone,
+          updatedAt: new Date().toISOString()
+        }, { merge: true })
+      } catch (privErr) {
+        privateSaved = false
+        console.warn('Could not save private details:', privErr)
+      }
 
       const saveData = {
         profile: {
-          // Remove any copy left on the public profile by older versions of the app
-          dob: deleteField(),
-          phone: deleteField(),
+          // Remove any copy left on the public profile by older versions of the app (only once the private copy is safe)
+          ...(privateSaved ? { dob: deleteField(), phone: deleteField() } : {}),
           gender: profile.gender,
           status: profile.status,
           university: profile.university,

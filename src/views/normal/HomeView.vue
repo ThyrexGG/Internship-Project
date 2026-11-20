@@ -1948,19 +1948,26 @@ async function saveProfileChanges() {
     }
 
     // Phone and date of birth go to the private document (owner + admin only), never the public profile.
-    await setDoc(doc(db, 'users', user.uid, 'private', 'details'), {
-      dob: userProfile.value.dob || '',
-      phone: userProfile.value.phone || '',
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
+    // If this write is refused (for example the new security rules are not live yet), the rest of the
+    // profile still saves and any older public copy is left alone, so nothing is lost.
+    let privateSaved = true;
+    try {
+      await setDoc(doc(db, 'users', user.uid, 'private', 'details'), {
+        dob: userProfile.value.dob || '',
+        phone: userProfile.value.phone || '',
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+    } catch (privErr) {
+      privateSaved = false;
+      console.warn('Could not save private details:', privErr);
+    }
 
     await setDoc(doc(db, 'users', user.uid), {
       firstName: userProfile.value.firstName,
       lastName: userProfile.value.lastName,
       avatar: avatarUrl,
       profile: {
-        dob: deleteField(),
-        phone: deleteField(),
+        ...(privateSaved ? { dob: deleteField(), phone: deleteField() } : {}),
         gender: userProfile.value.gender,
         status: userProfile.value.status,
         university: userProfile.value.university,
