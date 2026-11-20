@@ -1,5 +1,5 @@
 <template>
-  <div class="login-page" :class="{ 'forgot-flow': currentFormState !== 'auth' }">
+  <div class="login-page" :class="{ 'forgot-flow': currentFormState !== 'auth', 'is-signup': currentFormState === 'auth' && activeTab === 'signup' }">
     <!-- Hero Panel (Left by default, Right in forgot-flow) -->
     <div class="hero-panel">
       <div class="hero-overlay" />
@@ -153,11 +153,8 @@
             </p>
           </div>
 
-          <!-- Short privacy notice (signup): the key points, right where people give their details -->
-          <PrivacyHighlights v-if="activeTab === 'signup'" variant="signup" />
-
           <!-- Form -->
-          <form class="auth-form" @submit.prevent="handleSubmit">
+          <form class="auth-form" :class="{ 'signup-grid': activeTab === 'signup' }" @submit.prevent="handleSubmit">
             <div class="field-group">
               <label class="field-label">Email address</label>
               <div class="input-wrapper">
@@ -198,7 +195,7 @@
             </div>
 
             <!-- Age gate (signup only). The date is only used to check age and is never saved. -->
-            <div v-if="activeTab === 'signup'" class="field-group">
+            <div v-if="activeTab === 'signup'" class="field-group half">
               <label class="field-label" for="signup-dob">Date of birth <span class="age-chip">18+</span></label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -214,15 +211,14 @@
                   :class="{ error: errors.birth }"
                   autocomplete="bday"
                   :aria-invalid="errors.birth ? 'true' : 'false'"
-                  aria-describedby="signup-dob-note"
+                  :aria-describedby="errors.birth ? 'signup-dob-note' : null"
                   @input="errors.birth = ''"
                 />
               </div>
               <span v-if="errors.birth" id="signup-dob-note" class="field-error" role="alert">{{ errors.birth }}</span>
-              <span v-else id="signup-dob-note" class="field-hint">HomeSweet is for people aged {{ MIN_AGE }} or over. Used only to check your age. We do not save it.</span>
             </div>
 
-            <div class="field-group">
+            <div class="field-group" :class="{ half: activeTab === 'signup' }">
               <div class="field-label-row">
                 <label class="field-label">Password</label>
                 <button v-if="activeTab === 'login'" type="button" class="forgot-link" @click="handleForgotPassword">
@@ -236,7 +232,7 @@
                 <input
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
-                  placeholder="••••••••"
+                  :placeholder="activeTab === 'signup' ? '8+ chars' : '••••••••'"
                   class="field-input"
                   :class="{ error: errors.password }"
                   :autocomplete="activeTab === 'signup' ? 'new-password' : 'current-password'"
@@ -251,7 +247,6 @@
                 </button>
               </div>
               <span v-if="errors.password" class="field-error">{{ errors.password }}</span>
-              <span v-else-if="activeTab === 'signup'" class="field-hint">At least {{ SIGNUP_MIN_PASSWORD }} characters. Use a password you do not use anywhere else.</span>
             </div>
 
             <!-- Remember me (login only) -->
@@ -277,6 +272,9 @@
               </label>
               <span v-if="errors.terms" class="field-error">{{ errors.terms }}</span>
             </div>
+
+            <!-- One line of privacy facts, right under the consent box -->
+            <PrivacyHighlights v-if="activeTab === 'signup'" variant="signup" />
 
             <button type="submit" class="btn-primary" :disabled="isLoading">
               <span v-if="isLoading" class="spinner" />
@@ -318,11 +316,6 @@
               Facebook
             </button>
           </div>
-          <p v-if="activeTab === 'signup'" class="social-consent-note">
-            To sign up with a social account, enter your date of birth and tick the box above first. Continuing means you agree to the
-            <router-link to="/terms" target="_blank">Terms of Use</router-link> and
-            <router-link to="/privacy" target="_blank">Privacy Policy</router-link>.
-          </p>
         </div>
 
         <!-- STATE 2: RESET PASSWORD -->
@@ -753,7 +746,7 @@ function validateSignupGate() {
     errors.birth = 'Please enter your date of birth.'
     ok = false
   } else if (age === 'minor') {
-    errors.birth = `HomeSweet is only for people aged ${MIN_AGE} or over, so we cannot create your account. Nothing you typed has been saved.`
+    errors.birth = `You must be ${MIN_AGE} or over. Nothing was saved.`
     ok = false
   }
   if (!acceptTerms.value) {
@@ -1172,8 +1165,6 @@ function handleGuest() { router.push('/home') }
 .form-panel {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 40px 24px;
   overflow-y: auto;
   background: #FAF8F5;
@@ -1214,6 +1205,7 @@ function handleGuest() { router.push('/home') }
 .form-inner {
   width: 100%;
   max-width: 440px;
+  margin: auto;
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -1426,6 +1418,15 @@ function handleGuest() { router.push('/home') }
 
 .field-error { font-size: 0.72rem; color: #dc2626; font-weight: 500; }
 .field-hint { font-size: 0.72rem; color: #6B5D5D; line-height: 1.4; }
+
+/* Compact sign-up: two columns, so the whole form fits on one screen */
+.auth-form.signup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auth-form.signup-grid > * { grid-column: 1 / -1; min-width: 0; }
+.auth-form.signup-grid > .half { grid-column: auto; }
+/* Half-width boxes: less padding so the date and password text is not cut off on narrow phones */
+.auth-form.signup-grid .half .field-input { padding-left: 34px; }
+.auth-form.signup-grid .half .input-icon { left: 11px; }
+.auth-form.signup-grid input[type="date"].field-input { padding-right: 8px; font-size: 0.8rem; }
 .age-chip {
   display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px;
   background: #FEF3C7; color: #78350F; font-size: 0.68rem; font-weight: 800; vertical-align: 1px;
@@ -1782,38 +1783,57 @@ function handleGuest() { router.push('/home') }
 }
 
 @media (max-width: 640px) {
-  .login-page { 
-    display: flex; 
-    flex-direction: column; 
-    background: #FAF8F5; 
+  .login-page {
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+    height: auto;
     min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
   }
   .login-page.forgot-flow { flex-direction: column; }
   .hero-panel { display: none; }
   .desktop-logo { display: none; }
-  .form-panel { 
-    padding: 24px 16px calc(32px + env(safe-area-inset-bottom, 0px)); 
-    align-items: center; 
-    justify-content: center; 
-    background: transparent; 
+
+  /* Full page: no card and no inner scroll box. The form simply fills the screen. */
+  .form-panel { padding: 0; overflow: visible; background: #FFFFFF; width: 100%; }
+  .form-inner {
     width: 100%;
+    max-width: none;
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: #FFFFFF;
+    padding: 12px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
   }
-  .form-inner { 
-    width: 100%;
-    max-width: 440px; 
-    background: #ffffff; 
-    padding: 28px 20px; 
-    border-radius: 20px; 
-    border: 1px solid #EDE8E3;
-    box-shadow: 0 8px 30px rgba(92, 78, 78, 0.06); 
-  }
-  .mobile-logo { display: flex; }
+  .mobile-logo { display: flex; margin-bottom: 8px; }
   .form-title { font-size: 1.7rem; }
-  
-  .guest-link {
-    position: static;
-    transform: none;
-    margin-top: 20px;
-  }
+  .guest-link { position: static; transform: none; margin-top: auto; padding-top: 8px; }
+
+  /* Sign-up: tighter, and no big title (the tab already says "Sign up") */
+  .login-page.is-signup .form-header { display: none; }
+  .is-signup .role-selector { margin-bottom: 8px; }
+  .is-signup .role-btn { padding: 7px 12px; }
+  .is-signup .auth-tabs { margin-bottom: 10px; }
+  .is-signup .tab-btn { padding: 7px 0; }
+  .is-signup .auth-form { gap: 10px; margin-bottom: 4px; }
+  .is-signup .field-input { height: 42px; font-size: 0.85rem; }
+  .is-signup .btn-primary { height: 44px; }
+  .is-signup .divider { margin: 8px 0; }
+  .is-signup .social-buttons { margin-bottom: 4px; }
+  .is-signup .btn-social { padding: 8px 4px; }
+}
+
+/* Short phone screens: tighten a little more so sign-up still fits without scrolling */
+@media (max-width: 640px) and (max-height: 700px) {
+  .login-page.is-signup .mobile-logo { display: none; }
+  .is-signup .field-input { height: 38px; }
+  .is-signup .auth-form { gap: 8px; }
+  .is-signup .btn-primary { height: 42px; }
+  .is-signup .divider { margin: 6px 0; }
 }
 </style>

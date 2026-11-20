@@ -21,22 +21,11 @@
     </ul>
   </section>
 
-  <!-- Short notice next to the sign-up form -->
-  <div v-else-if="variant === 'signup'" class="ph-signup" role="note" aria-label="How we use your data">
-    <ul>
-      <li>
-        <span class="ph-mark small warn" aria-hidden="true"><span class="ph-mark-label">18+</span></span>
-        <span>Adults only. We check your date of birth to confirm this and <strong>do not save it</strong>.</span>
-      </li>
-      <li>
-        <span class="ph-mark small good" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ICONS.shield" :key="i" :d="d" /></svg>
-        </span>
-        <span>We keep your name, email and role to run your account. <strong>We never sell your data.</strong></span>
-      </li>
-    </ul>
-    <router-link to="/privacy" target="_blank" class="ph-link">Read the Privacy Policy</router-link>
-  </div>
+  <!-- One-line notice under the sign-up consent box -->
+  <p v-else-if="variant === 'signup'" class="ph-signup" role="note">
+    Adults only (18+). We don't save your date of birth or sell your data.
+    <router-link to="/privacy" target="_blank" class="ph-link">Privacy Policy</router-link>
+  </p>
 
   <!-- Banner shown at the ID upload step -->
   <div v-else-if="variant === 'id'" class="ph-id" :class="idMode" role="note" aria-label="How your ID is handled">
@@ -164,17 +153,14 @@ const idNotice = computed(() => ID_PRIVACY[idMode.value])
 .ph-tile-body strong { font-size: 0.92rem; color: #2A2421; }
 .ph-tile-body span { font-size: 0.82rem; line-height: 1.45; color: #5C4E4E; }
 
-/* Sign-up notice */
+/* Sign-up notice: one compact line */
 .ph-signup {
-  background: #FAF8F5;
-  border: 1px solid #EDE8E3;
-  border-radius: 12px;
-  padding: 10px 12px;
-  margin: 0 0 16px;
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: #5C4E4E;
 }
-.ph-signup ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ph-signup li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.78rem; line-height: 1.45; color: #5C4E4E; }
-.ph-link { display: inline-block; margin-top: 8px; font-size: 0.78rem; font-weight: 600; color: #473B3B; text-decoration: underline; }
+.ph-link { font-size: 0.72rem; font-weight: 600; color: #473B3B; text-decoration: underline; }
 
 /* ID step banner */
 .ph-id {
