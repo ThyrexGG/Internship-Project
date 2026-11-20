@@ -36,11 +36,21 @@ service cloud.firestore {
       allow create: if isOwner(userId) &&
         (!('role' in request.resource.data) || request.resource.data.role != 'admin') &&
         (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus != 'verified');
-      allow update: if (isOwner(userId) && (
+      allow update: if isAdmin() || (isOwner(userId) && (
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'verificationStatus']) ||
-        isAdmin()
-      )) || isAdmin();
+        // A member may submit a verification request (status -> 'pending') but can never
+        // approve themselves, change their role, or move out of 'verified'.
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) &&
+         request.resource.data.verificationStatus == 'pending' &&
+         resource.data.get('verificationStatus', '') != 'verified')
+      ));
       allow delete: if isAdmin();
+
+      // Private details (phone, date of birth). The parent document above is readable by every
+      // signed-in user, so anything sensitive lives here, readable only by the owner and admins.
+      match /private/{docId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
     }
 
     // ==========================================

@@ -52,7 +52,8 @@ As far as the team could establish (desk knowledge, **no lawyer consulted, not r
 |---|---|---|---|---|
 | Email, password hash | Firebase Auth | Google/Firebase; project admins | Medium | |
 | Name, email, role, avatar, `consent` | Firestore `users/{uid}` | **Any signed-in user** (`allow read: if isAuthenticated()`) | Medium | Needed for chat search/profiles |
-| Phone, date of birth, gender, university, job, hobbies | `users/{uid}.profile` | **Any signed-in user** | **High** | Phone and DOB should not be world-readable to members. Blocker B1. |
+| Gender, university, job, hobbies | `users/{uid}.profile` | Any signed-in user | Medium | Needed for roommate matching |
+| Phone, date of birth | `users/{uid}/private/details` *(2026-11-20)* | Owner + admin only (rules **not yet deployed**) | **High** | Moved out of the public profile. Accounts created before this change keep a copy on the public profile until that user saves their profile once, which removes it. Test data can also be cleaned by hand in the console. |
 | Profile photo | Storage `users/{uid}/*` | **Public** | Medium | |
 | Verification request: name, email, ID type/number, face-match score, liveness flag, nationality, sex, consent, kycMode | `verification_requests` | Owner + admin | **High** | ID number is `null`/demo in `test` mode |
 | ID image | Held in browser memory as a `blob:` URL; **not uploaded**. In `live` mode only, base64 is sent to Google Cloud Vision. | — | **Very high** | The stored `idPreviewUrl` is a session-local blob URL, so reviewers cannot actually see it. This build cannot do real review. |
@@ -119,7 +120,7 @@ Fill every name below in Week 4 and record it in the team contract. Each role ha
 
 ## 8. Procedures
 
-**Access / correction / deletion request:** user contacts team via Settings → Help → team member verifies identity by replying from the account email → delete `users/{uid}`, `verification_requests` where `userId == uid`, chats the user owns, Storage `users/{uid}/*` and `verification_docs/{uid}/*`, and the Auth account → reply within 30 days. *Tooling for this does not exist; it is a manual console task today.*
+**Access / correction / deletion request:** user contacts team via Settings → Help → team member verifies identity by replying from the account email → delete `users/{uid}` **and its `private` subcollection (Firestore does not delete subcollections automatically)**, `verification_requests` where `userId == uid`, chats the user owns, Storage `users/{uid}/*` and `verification_docs/{uid}/*`, and the Auth account → reply within 30 days. *Tooling for this does not exist; it is a manual console task today.*
 
 **Suspected breach:** (1) revoke the affected credentials / switch `VUE_APP_KYC_MODE=off` and redeploy; (2) note time, what data, how many users; (3) tell the client and affected users without undue delay; (4) fix, then record the cause in `docs/legal/incidents.md` (create when first needed).
 
@@ -131,7 +132,7 @@ Fill every name below in Week 4 and record it in the team contract. Each role ha
 
 | # | Blocker | Why |
 |---|---|---|
-| B1 | Restrict `users` read: split public profile (name, avatar, role) from private fields (phone, DOB, consent) | Any member can currently read any other member's phone/DOB |
+| B1 | ~~Restrict `users` read~~ **Done in code, rules not yet deployed (2026-11-20):** phone and DOB moved to `users/{uid}/private/details`. Remaining: email still sits on the public `users` document, and old accounts need the one-time cleanup noted in section 4 | Any member could read any other member's phone/DOB |
 | B2 | ~~Replace client PIN; add `email_verified`~~ **Done in code (rules not yet deployed).** Remaining: custom admin claims, and confirm `admin@homesweet.com` is verified or has role `admin` | Anyone could register an admin email before the real owner does |
 | B3 | Lock `agreement_docs` and `property_images` Storage rules to the right parties | Any signed-in user can read/write |
 | B4 | Real server-side ID check + private upload to `verification_docs/{uid}` and a reviewer view that shows it | The current build neither stores nor displays the ID image |
@@ -164,3 +165,4 @@ Cloud Functions needed for B4/B5 need the Blaze plan — the charter lists that 
 |---|---|---|
 | 2026-11-06 | team (drafted with Claude) | v1 |
 | 2026-11-16 | team (with Claude) | Meeting-note changes: age gate, privacy shown in the UI, immediate ID feedback, social sign-up consent, ID-recovery path fixed. Policy text bumped to `2026-11-16-draft` (new consent-record row, ID-photo and Children sections). |
+| 2026-11-20 | team (with Claude) | B1: phone and date of birth moved to a private subdocument (`users/{uid}/private/details`); chat no longer shows other members' phone numbers. Rule fix: a member can now set their own `verificationStatus` to `pending` when submitting verification (it was being denied). Policy text `2026-11-20-draft`. |

@@ -82,7 +82,7 @@
 
         <h2 id="sec-who">4. Who can see your data</h2>
         <ul>
-          <li><strong>Other users:</strong> your name, photo and the profile fields you fill in can be seen by signed-in users. Do not put information in your profile that you would not want other users to see.</li>
+          <li><strong>Other users:</strong> your name, photo and profile fields such as university, job and hobbies can be seen by signed-in users. Do not put information in your profile that you would not want other users to see. <strong>Your phone number and date of birth are private:</strong> only you and project administrators can see them.</li>
           <li><strong>The counterparty to a conversation or application:</strong> a landlord sees your application; a tenant sees a landlord's listing and profile.</li>
           <li><strong>Project administrators:</strong> a small number of team members who review verification requests, reports and abuse.</li>
           <li>

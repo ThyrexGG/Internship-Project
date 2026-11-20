@@ -3,8 +3,8 @@
  * Keep the version string in sync with docs/legal/ when the policy text changes.
  */
 
-export const LEGAL_VERSION = '2026-11-16-draft'
-export const LEGAL_UPDATED = '16 November 2026'
+export const LEGAL_VERSION = '2026-11-20-draft'
+export const LEGAL_UPDATED = '20 November 2026'
 
 /** HomeSweet is for adults only: tenants and landlords alike. */
 export const MIN_AGE = 18

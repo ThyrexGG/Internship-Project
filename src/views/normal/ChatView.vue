@@ -254,7 +254,7 @@
         <div class="contact-profile-card">
           <img :src="selectedContact.avatar" :alt="selectedContact.name" class="contact-big-avatar" />
           <h3 class="contact-big-name">{{ selectedContact.name }}</h3>
-          <span class="contact-phone">{{ selectedContact.phone }}</span>
+          <span v-if="selectedContact.phone" class="contact-phone">{{ selectedContact.phone }}</span>
         </div>
 
         <!-- 3 Quick Action Buttons -->
@@ -659,8 +659,8 @@ async function loadPlatformUsers() {
         targetId: docSnap.id,
         name: fullName,
         avatar: data.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80',
-        email: data.email || '',
-        phone: data.profile?.phone || ''
+        email: data.email || ''
+        // Phone numbers are private (users/{uid}/private/details) and are not shown to other members.
       })
     })
     allPlatformUsers.value = list

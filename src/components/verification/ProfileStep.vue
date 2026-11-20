@@ -241,7 +241,7 @@
 /* global defineEmits */
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { auth, db, storage } from '../../firebase'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc, deleteField } from 'firebase/firestore'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { checkAge, MIN_AGE } from '../../config/legal'
 
@@ -290,13 +290,24 @@ onMounted(async () => {
   if (auth.currentUser) {
     try {
       const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid))
+      // Phone and date of birth live in a private document that only the owner can read.
+      // Older accounts may still have them on the public profile; those are read here and
+      // moved to the private document the next time the profile is saved.
+      let priv = {}
+      try {
+        const privDoc = await getDoc(doc(db, 'users', auth.currentUser.uid, 'private', 'details'))
+        if (privDoc.exists()) priv = privDoc.data()
+      } catch (privErr) {
+        console.warn('Private profile details not available:', privErr)
+      }
       if (userDoc.exists()) {
         const data = userDoc.data()
         if (data.avatar) photoPreview.value = data.avatar
+        const legacy = data.profile || {}
+        if (priv.dob || legacy.dob) profile.dob = priv.dob || legacy.dob
+        if (priv.phone || legacy.phone) profile.phone = priv.phone || legacy.phone
         if (data.profile) {
-          if (data.profile.dob) profile.dob = data.profile.dob
           if (data.profile.gender) profile.gender = data.profile.gender
-          if (data.profile.phone) profile.phone = data.profile.phone
           if (data.profile.status) profile.status = data.profile.status
           if (data.profile.university) profile.university = data.profile.university
           if (data.profile.job) profile.job = data.profile.job
@@ -573,11 +584,19 @@ async function handleSaveAndContinue() {
         avatarUrl = await getDownloadURL(fileRef)
       }
 
+      // Private first: phone and date of birth are never written to the public profile.
+      await setDoc(doc(db, 'users', uid, 'private', 'details'), {
+        dob: profile.dob,
+        phone: profile.phone,
+        updatedAt: new Date().toISOString()
+      }, { merge: true })
+
       const saveData = {
         profile: {
-          dob: profile.dob,
+          // Remove any copy left on the public profile by older versions of the app
+          dob: deleteField(),
+          phone: deleteField(),
           gender: profile.gender,
-          phone: profile.phone,
           status: profile.status,
           university: profile.university,
           job: profile.job,
