@@ -16,7 +16,7 @@ export const DEMO_ID_NUMBER = '098214753'
 export const ID_RETENTION_DAYS = 30
 
 /**
- * Parse a date of birth from a Date, 'yyyy-mm-dd' (date input) or 'dd/mm/yyyy'.
+ * Parse a date of birth from a Date, 'yyyy-mm-dd' (date input), 'dd/mm/yyyy' or '09 Oct, 2006'.
  * Returns a Date, or null when it is not a real calendar date.
  */
 export function parseBirthDate(input) {
@@ -28,6 +28,10 @@ export function parseBirthDate(input) {
     y = +hit[1]; m = +hit[2]; d = +hit[3]
   } else if ((hit = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/))) {
     d = +hit[1]; m = +hit[2]; y = +hit[3]
+  } else if ((hit = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/))) {
+    const month = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(hit[2].slice(0, 3).toLowerCase())
+    if (month < 0) return null
+    d = +hit[1]; m = month + 1; y = +hit[3]
   } else {
     return null
   }

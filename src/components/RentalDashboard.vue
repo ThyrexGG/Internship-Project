@@ -37,9 +37,9 @@
           <span class="kpi-label">Currently Renting</span>
           <div class="kpi-value-row">
             <span class="kpi-value">{{ totalActiveCount }}</span>
-            <span class="kpi-pill">Active Lease</span>
+            <span v-if="hasActiveRental" class="kpi-pill">Active Lease</span>
           </div>
-          <span class="kpi-sub">Unit {{ activeRental.unit }} · {{ activeRental.name }}</span>
+          <span class="kpi-sub">{{ hasActiveRental ? `Unit ${activeRental.unit} · ${activeRental.name}` : 'No active lease yet' }}</span>
         </div>
       </div>
 
@@ -53,10 +53,10 @@
         <div class="kpi-info">
           <span class="kpi-label">Monthly Rent</span>
           <div class="kpi-value-row">
-            <span class="kpi-value">${{ activeRental.rent }}</span>
+            <span class="kpi-value">{{ hasActiveRental ? `$${activeRental.rent}` : '–' }}</span>
             <span class="kpi-sub-period">/ month</span>
           </div>
-          <span class="kpi-sub">Next due: {{ activeRental.nextDue }}</span>
+          <span class="kpi-sub">{{ hasActiveRental ? `Next due: ${activeRental.nextDue}` : 'Nothing due' }}</span>
         </div>
       </div>
 
@@ -104,7 +104,7 @@
         @click="activeFilter = 'all'"
         type="button"
       >
-        All Rentals ({{ 1 + pastRentals.length + liveApplications.length }})
+        All Rentals ({{ totalActiveCount + pastRentals.length + liveApplications.length }})
       </button>
       <button 
         class="rd-filter-pill" 
@@ -136,7 +136,14 @@
     <!-- ══════════════════════════════════════════════
          SECTION 1: CURRENTLY RENTING ("What they are renting")
     ══════════════════════════════════════════════ -->
-    <section v-if="activeFilter === 'all' || activeFilter === 'active'" class="rd-section">
+    <section v-if="(activeFilter === 'all' || activeFilter === 'active') && !hasActiveRental" class="rd-section">
+      <div class="rd-empty-note" role="note">
+        <strong>No active lease yet.</strong>
+        When a landlord accepts your application, your tenancy will appear here.
+      </div>
+    </section>
+
+    <section v-if="(activeFilter === 'all' || activeFilter === 'active') && hasActiveRental" class="rd-section">
       <div class="section-title-wrap">
         <h2 class="sub-title">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -338,6 +345,7 @@
         <span class="sub-count-badge">{{ pastRentals.length }} Completed</span>
       </div>
 
+      <p v-if="!pastRentals.length" class="rd-empty-note">No past rentals yet.</p>
       <div class="past-rentals-grid">
         <article v-for="item in pastRentals" :key="item.id" class="past-rental-card">
           <div class="prc-img-wrap" @click="viewPropertyDetails(item.propertyId)">
@@ -747,6 +755,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { auth, db } from '../firebase'
 import { collection, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore'
+import { DEMO_DATA } from '../config/demo'
 
 const props = defineProps({
   userProfile: {
@@ -794,7 +803,9 @@ const activeRental = reactive({
   ]
 })
 
-const totalActiveCount = computed(() => 1)
+// Made-up tenancy and history are demo-only (see src/config/demo.js)
+const hasActiveRental = DEMO_DATA
+const totalActiveCount = computed(() => (hasActiveRental ? 1 : 0))
 
 // Past Rentals History
 const pastRentals = ref([
@@ -823,6 +834,8 @@ const pastRentals = ref([
     landlord: 'Toul Kork Capital Living'
   }
 ])
+
+if (!DEMO_DATA) pastRentals.value = []
 
 const defaultAppImage = '/homesweet/c02ffd00-ccf6-448e-a21c-6202e14a9340.jpeg'
 
@@ -953,6 +966,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.rd-empty-note { padding: 18px 20px; border: 1px dashed #D6CEC6; border-radius: 14px; background: #FDFCFB; color: #5C4E4E; font-size: 0.9rem; line-height: 1.5; }
 .rental-dashboard {
   display: flex;
   flex-direction: column;

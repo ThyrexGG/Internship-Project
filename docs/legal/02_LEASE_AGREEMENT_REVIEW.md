@@ -21,7 +21,7 @@ HomeSweet does **not** currently produce a lease that would stand up as a contra
 | Signature "Signed Feb 01, 2026 (Verified)" | No signature happened | "Sample signature" |
 | Footer "© HomeSweet, Inc." | Implies an incorporated company | "© 2026 HomeSweet · student project" |
 
-The same seeded rental (Skystar Condo Unit 14B, $450) is still shown to **every** resident as their "Currently Renting" lease. It is now labelled as sample on the preview, but the dashboard KPIs still read as real. Recommendation: show seed data only for demo accounts, otherwise show the empty state.
+The same seeded rental (Skystar Condo Unit 14B, $450) is still shown to **every** resident as their "Currently Renting" lease. It is now labelled as sample on the preview, but the dashboard KPIs still read as real. Recommendation: show seed data only for demo accounts, otherwise show the empty state. **Done 2026-11-20:** `VUE_APP_DEMO_DATA` (default `off`, see `src/config/demo.js`) now hides the sample tenancy, past rentals, notifications, landlord leases and starter chat contacts from real accounts. Sample *listings* in `src/store.js` are not covered.
 
 ---
 

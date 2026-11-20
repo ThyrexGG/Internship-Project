@@ -163,6 +163,7 @@ import { useRouter } from 'vue-router'
 import { db, auth } from '../firebase'
 import { collection, getDocs, doc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
+import { DEMO_DATA } from '../config/demo'
 
 const router = useRouter()
 const dropdownRef = ref(null)
@@ -210,6 +211,9 @@ const notifications = ref([
     amount: '$400'
   }
 ])
+
+// Made-up notifications are demo-only (see src/config/demo.js)
+if (!DEMO_DATA) notifications.value = []
 
 const unreadCount = computed(() => {
   return notifications.value.filter(n => n.unread).length

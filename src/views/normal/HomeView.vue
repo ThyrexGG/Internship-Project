@@ -1432,7 +1432,8 @@ import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import RentalDashboard from '../../components/RentalDashboard.vue'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
 import { auth, db, storage } from '../../firebase'
-import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter } from 'firebase/firestore'
+import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter, deleteField } from 'firebase/firestore'
+import { checkAge, MIN_AGE } from '../../config/legal'
 import { onAuthStateChanged } from 'firebase/auth'
 import { ref as storageRef, uploadBytes, getDownloadURL, uploadString } from 'firebase/storage'
 
@@ -1618,18 +1619,19 @@ function stopDragActiveUsers() {
 const userProfile = ref({
   verificationStatus: 'unverified',
   avatar: '',
-  firstName: 'Soth',
-  lastName: 'Sokhomal',
-  dob: '09 Oct, 2006',
-  gender: 'Female',
-  phone: '01156787697',
-  status: 'In relationship',
-  university: 'Camtech University',
-  job: 'Software Developer',
-  hobbies: { music: 'Music', games: 'Games', sports: 'Sports', movies: 'Movies' },
-  roomDetail: 'Skystar Condo Premium',
-  roommate: 'Skystar - Somnang',
-  mates: ['Yim Vatey', 'Muy Leng']
+  // Blank on purpose: these were a real person's details. Real values load from the signed-in account.
+  firstName: '',
+  lastName: '',
+  dob: '',
+  gender: '',
+  phone: '',
+  status: '',
+  university: '',
+  job: '',
+  hobbies: { music: '', games: '', sports: '', movies: '' },
+  roomDetail: '',
+  roommate: '',
+  mates: ['', '']
 })
 
 // --- Photo upload & crop state ---
@@ -1913,6 +1915,19 @@ function applyCrop() {
 async function saveProfileChanges() {
   const user = auth.currentUser;
   if (!user) return;
+
+  // Age limit: a date of birth, if given, must be a real date and show 18 or over
+  if (userProfile.value.dob && String(userProfile.value.dob).trim()) {
+    const age = checkAge(userProfile.value.dob);
+    if (age === 'invalid') {
+      showHomeToast('Please enter your date of birth like 15/06/1998.', 'error');
+      return;
+    }
+    if (age === 'minor') {
+      showHomeToast(`HomeSweet is only for people aged ${MIN_AGE} or over.`, 'error');
+      return;
+    }
+  }
   
   isSavingProfile.value = true;
   try {
@@ -1927,14 +1942,21 @@ async function saveProfileChanges() {
       croppedBlob = null; // Reset
     }
 
+    // Phone and date of birth go to the private document (owner + admin only), never the public profile.
+    await setDoc(doc(db, 'users', user.uid, 'private', 'details'), {
+      dob: userProfile.value.dob || '',
+      phone: userProfile.value.phone || '',
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+
     await setDoc(doc(db, 'users', user.uid), {
       firstName: userProfile.value.firstName,
       lastName: userProfile.value.lastName,
       avatar: avatarUrl,
       profile: {
-        dob: userProfile.value.dob,
+        dob: deleteField(),
+        phone: deleteField(),
         gender: userProfile.value.gender,
-        phone: userProfile.value.phone,
         status: userProfile.value.status,
         university: userProfile.value.university,
         job: userProfile.value.job,
@@ -1971,10 +1993,20 @@ async function fetchUserProfile(user) {
       if (data.avatar) userProfile.value.avatar = data.avatar;
       if (data.verificationStatus) userProfile.value.verificationStatus = data.verificationStatus;
       
+      // Phone and date of birth: private document first, then any copy left on the public profile by older versions
+      let priv = {};
+      try {
+        const privSnap = await getDoc(doc(db, 'users', user.uid, 'private', 'details'));
+        if (privSnap.exists()) priv = privSnap.data();
+      } catch (privErr) {
+        console.warn('Private profile details not available:', privErr);
+      }
+      const legacy = data.profile || {};
+      if (priv.dob || legacy.dob) userProfile.value.dob = priv.dob || legacy.dob;
+      if (priv.phone || legacy.phone) userProfile.value.phone = priv.phone || legacy.phone;
+
       if (data.profile) {
-        if (data.profile.dob) userProfile.value.dob = data.profile.dob;
         if (data.profile.gender) userProfile.value.gender = data.profile.gender;
-        if (data.profile.phone) userProfile.value.phone = data.profile.phone;
         if (data.profile.status) userProfile.value.status = data.profile.status;
         if (data.profile.university) userProfile.value.university = data.profile.university;
         if (data.profile.job) userProfile.value.job = data.profile.job;

@@ -548,6 +548,7 @@ import {
   getDocs
 } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
+import { DEMO_DATA } from '../../config/demo'
 
 const router = useRouter()
 const route = useRoute()
@@ -634,10 +635,12 @@ const defaultContacts = [
 ]
 
 // Dynamic conversations list
-const conversations = ref([...defaultContacts])
+// Made-up starter contacts are demo-only (see src/config/demo.js)
+const conversations = ref(DEMO_DATA ? [...defaultContacts] : [])
 
-// Currently selected contact
-const selectedContact = ref(conversations.value[0])
+// Currently selected contact (a blank placeholder when there are no conversations yet)
+const EMPTY_CONTACT = { id: '', targetId: '', name: '', preview: '', time: '', avatar: '', email: '', phone: '' }
+const selectedContact = ref(conversations.value[0] || EMPTY_CONTACT)
 
 // ── Find / Search Users ──
 const userSearchQuery = ref('')
@@ -949,8 +952,9 @@ function listenToUserChats() {
             preview: data.lastMessage || 'Open conversation',
             time: timeStr,
             avatar,
-            email: `${name.toLowerCase().replace(/\s+/g, '')}@homesweet.com`,
-            phone: '+855 12 345 678',
+            // No made-up email or phone for real people: only real data is shown
+            email: '',
+            phone: '',
             rawTimestamp: data.lastMessageTime?.toMillis ? data.lastMessageTime.toMillis() : Date.now()
           })
         })
@@ -1046,6 +1050,7 @@ function setupMessagesListener(contact) {
 
 async function sendCustomMessage(text, image = null) {
   if (!text && !image) return
+  if (!selectedContact.value || !selectedContact.value.id) return
   isSending.value = true
 
   const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1156,13 +1161,13 @@ onMounted(() => {
         preview: 'Start a new conversation',
         time: 'Just now',
         avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80',
-        email: `${(queryContactName || 'contact').toLowerCase().replace(/\s+/g, '')}@homesweet.com`,
-        phone: '+855 12 888 999'
+        email: '',
+        phone: ''
       }
       conversations.value.unshift(newContact)
       selectContact(newContact)
     }
-  } else {
+  } else if (conversations.value[0]) {
     selectContact(conversations.value[0])
   }
 })

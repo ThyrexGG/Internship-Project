@@ -1122,6 +1122,7 @@ import html2pdf from 'html2pdf.js'
 import { db, storage, auth } from '../../firebase.js'
 import { collection, addDoc, serverTimestamp, doc, deleteDoc, getDocs, updateDoc, setDoc } from 'firebase/firestore'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
+import { DEMO_DATA } from '../../config/demo'
 
 const route = useRoute()
 const router = useRouter()
@@ -1233,6 +1234,9 @@ const notifications = ref([
   { id: 'payment-5', type: 'payment', title: 'Payment', desc: 'Sunset Villa, room 210 has completed their payment!', time: '14:15', group: 'Yesterday', unread: false, date: 'Apr 24, 2024', roomName: 'Sunset Villa, Room 210', amount: '$380' },
   { id: 'payment-6', type: 'payment', title: 'Payment', desc: 'Riverfront Heights, room 501 has completed their payment!', time: '10:05', group: 'Yesterday', unread: false, date: 'Apr 24, 2024', roomName: 'Riverfront Heights, Room 501', amount: '$450' }
 ])
+
+// Made-up notifications, leases, properties and profile are demo-only (see src/config/demo.js)
+if (!DEMO_DATA) notifications.value = []
 
 const currentNotification = computed(() => notifications.value.find(n => n.id === selectedNotif.value))
 
@@ -1790,6 +1794,8 @@ const leases = ref([
   { id: '0001', tenant: 'Nicole', unit: '101', start: 'MAR 2014', end: 'FEB 2020', place: 'Mekong', status: 'Expired', image: 'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?w=100&q=80' }
 ])
 
+if (!DEMO_DATA) leases.value = []
+
 const filteredLeases = computed(() => {
   if (!leaseSearchQuery.value) return leases.value
   const q = leaseSearchQuery.value.toLowerCase()
@@ -1807,6 +1813,8 @@ const dashboardProperties = ref([
   { name: 'Green Villa', tenants: '30 Tenants', status: 'Occupied', income: '$2,000' }
 ])
 
+if (!DEMO_DATA) dashboardProperties.value = []
+
 // Landlord Profile form data
 const isEditingProfile = ref(false)
 const landlordProfile = ref({
@@ -1819,6 +1827,10 @@ const landlordProfile = ref({
   license: 'L-2027-9948',
   tier: 'Premium Host'
 })
+
+if (!DEMO_DATA) {
+  landlordProfile.value = { firstName: '', lastName: '', avatar: '', email: '', phone: '', address: '', license: '', tier: '' }
+}
 
 function saveProfileInfo() {
   isEditingProfile.value = false
