@@ -62,6 +62,9 @@
             </svg>
             <span>Exit Admin</span>
           </button>
+          <button class="exit-admin-btn" @click="logOut(router)" title="Sign out of HomeSweet">
+            <span>Log out</span>
+          </button>
           <div class="admin-avatar-wrap">
             <img :src="adminUserAvatar" alt="Admin Avatar" class="admin-avatar" />
           </div>
@@ -824,8 +827,9 @@
             <div class="static-card">
               <h3>Admin Session Security</h3>
               <p>Status: <span class="badge-active">Authenticated Master Session</span></p>
-              <p>Protected by PIN hash encryption and Firestore rule validation.</p>
-              <button class="btn-secondary" @click="handleLogoutAdmin">Lock Admin Session Now</button>
+              <p>Access is checked against your signed-in account and re-checked by the Firestore and Storage rules on every request.</p>
+              <button class="btn-secondary" @click="handleLogoutAdmin">Exit admin console</button>
+              <button class="btn-secondary" style="margin-left: 8px" @click="logOut(router)">Log out</button>
             </div>
           </div>
 
@@ -1291,6 +1295,7 @@ import { properties } from '../../store.js'
 import { db, auth } from '../../firebase.js'
 import { collection, getDocs, addDoc, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
+import { logOut } from '../../services/session'
 import { INITIAL_AGREEMENTS, canTransitionAgreement } from '../../services/agreementService'
 
 const router = useRouter()
