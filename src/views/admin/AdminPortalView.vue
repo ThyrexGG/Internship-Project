@@ -140,6 +140,17 @@
               </svg>
               <span>House</span>
             </button>
+
+            <button 
+              class="sidebar-nav-btn" 
+              :class="{ active: activeTab === 'listing_checks' }" 
+              @click="switchTab('listing_checks')"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>
+              </svg>
+              <span>Listing checks</span>
+            </button>
           </div>
 
           <div class="sidebar-section">
@@ -805,6 +816,10 @@
           </div>
 
           <!-- ─── TAB 5: HELP / SUPPORT ─── -->
+          <div v-else-if="activeTab === 'listing_checks'" class="tab-pane">
+            <ListingChecksPanel />
+          </div>
+
           <div v-else-if="activeTab === 'help'" class="tab-pane">
             <h2 class="sub-pane-title">Help &amp; Documentation</h2>
             <div class="static-card">
@@ -1296,6 +1311,7 @@ import { db, auth } from '../../firebase.js'
 import { collection, getDocs, addDoc, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
 import { logOut } from '../../services/session'
+import ListingChecksPanel from '../../components/admin/ListingChecksPanel.vue'
 import { INITIAL_AGREEMENTS, canTransitionAgreement } from '../../services/agreementService'
 
 const router = useRouter()

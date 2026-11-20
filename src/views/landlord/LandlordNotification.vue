@@ -1706,6 +1706,7 @@ async function publishListing() {
       image: finalImages[0],
       description: newListingDescription.value,
       landlordId: landlordId,
+      ownerId: landlordId,
       createdAt: serverTimestamp()
     }
     

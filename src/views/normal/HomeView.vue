@@ -114,7 +114,7 @@
                   {{ property.sqft }}
                 </span>
               </div>
-              <span class="match">{{ property.match }}%</span>
+              <TrustBadge :property="property" variant="chip" />
             </div>
           </div>
         </div>
@@ -239,7 +239,7 @@
                     {{ property.sqft }}
                   </span>
                 </div>
-                <span class="match">{{ property.match }}%</span>
+                <TrustBadge :property="property" variant="chip" />
               </div>
             </div>
           </div>
@@ -1433,6 +1433,7 @@ import { ref, reactive, computed, h, onMounted, onUnmounted, watch, nextTick } f
 import { useRouter, useRoute } from 'vue-router'
 import { logOut } from '../../services/session'
 import GlobalFooter from '../../components/GlobalFooter.vue'
+import TrustBadge from '../../components/TrustBadge.vue'
 import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import RentalDashboard from '../../components/RentalDashboard.vue'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'

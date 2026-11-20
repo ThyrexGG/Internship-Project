@@ -89,14 +89,23 @@ service cloud.firestore {
     // - Public read for listings
     // - Authenticated users can create properties
     // - Only the owner/landlord or admin can update or delete
+    // - The 'verification' object (landlord confirmed, listing checked) drives the Trust Score.
+    //   Only an admin can write it, so a landlord cannot raise their own listing's score.
     match /properties/{propertyId} {
       allow read: if true;
       allow create: if isAuthenticated() && (
-        request.resource.data.ownerId == request.auth.uid ||
-        request.resource.data.userId == request.auth.uid ||
-        isAdmin()
+        isAdmin() ||
+        ((request.resource.data.ownerId == request.auth.uid ||
+          request.resource.data.userId == request.auth.uid) &&
+         !('verification' in request.resource.data))
       );
-      allow update, delete: if isAuthenticated() && (
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        ((resource.data.ownerId == request.auth.uid ||
+          resource.data.userId == request.auth.uid) &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verification']))
+      );
+      allow delete: if isAuthenticated() && (
         resource.data.ownerId == request.auth.uid ||
         resource.data.userId == request.auth.uid ||
         isAdmin()

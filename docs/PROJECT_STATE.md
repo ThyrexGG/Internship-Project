@@ -506,6 +506,19 @@ interface PropertyDocument {
   images: string[];                  // Array of image URLs (Cloud Storage or local)
   description?: string;              // Extended promotional listing text
   status?: 'active' | 'rented' | 'maintenance';
+  contactName?: string;              // Landlord contact shown on the listing page
+  contactPhone?: string;
+  contactSocial?: string;
+  // Written ONLY by an admin (Admin console -> Listing checks; enforced in firestore.rules).
+  // Drives the Trust Score in src/services/trustScore.js (spec: docs/feco301/07_TRUST_SCORE_SPEC.md).
+  verification?: {
+    landlord: 'unverified' | 'verified';
+    listing: 'unchecked' | 'checked';
+    method: 'documents' | 'visit' | 'both' | null;
+    note?: string;                   // private team note
+    checkedBy: string;               // admin email
+    checkedAt: string;               // ISO timestamp
+  };
   createdAt: string | Timestamp;
 }
 ```

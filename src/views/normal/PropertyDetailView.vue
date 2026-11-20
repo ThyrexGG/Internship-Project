@@ -67,25 +67,20 @@
           <div class="title-badge-row">
             <h1 class="property-main-title">{{ property.name }}</h1>
             <div class="header-badges">
-              <span class="verified-partner-badge">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#047857" stroke="none">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-                HomeSweet Verified
-              </span>
+              <TrustBadge :property="property" variant="chip" />
               <span class="period-badge">{{ property.period || 'Long-term' }}</span>
             </div>
           </div>
 
           <div class="property-sub-meta">
-            <div class="meta-rating">
+            <div v-if="property.rating > 0 && property.reviews > 0" class="meta-rating">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="#B45309" stroke="#B45309" stroke-width="1">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
               </svg>
-              <span class="rating-num">{{ property.rating || 4.9 }}</span>
-              <span class="rating-count">(128 reviews)</span>
+              <span class="rating-num">{{ property.rating }}</span>
+              <span class="rating-count">({{ property.reviews }} reviews)</span>
             </div>
-            <span class="meta-dot">·</span>
+            <span v-if="property.rating > 0 && property.reviews > 0" class="meta-dot">·</span>
             <div class="meta-location">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
@@ -95,6 +90,8 @@
             <span class="meta-dot">·</span>
             <span class="meta-specs-brief">{{ property.beds }} Beds · {{ property.baths }} Baths · {{ property.sqft }} m²</span>
           </div>
+
+          <TrustBadge :property="property" variant="panel" />
         </div>
       </header>
 
@@ -225,11 +222,11 @@
                 :alt="hostData.name" 
                 class="host-avatar"
               />
-              <div class="host-verified-check">✓</div>
+              <div v-if="hostVerified" class="host-verified-check" title="Identity verified by HomeSweet">✓</div>
             </div>
             <div class="host-text-details">
               <h2 class="host-title">Hosted by {{ hostData.name }}</h2>
-              <p class="host-subtext">Verified Landlord · 100% response rate · Speaks Khmer & English</p>
+              <p class="host-subtext">{{ hostSubtext }}</p>
             </div>
             <button class="btn-chat-host" type="button" @click="handleChatHost">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -419,7 +416,7 @@
           </section>
 
           <!-- ── RECENT TENANTS ── -->
-          <section class="renters-section">
+          <section v-if="isSample" class="renters-section">
             <h2 class="section-title">Recent Tenants</h2>
             <p class="renters-subtext">Students & young professionals who called this place home:</p>
             <div class="renter-list">
@@ -434,7 +431,7 @@
           </section>
 
           <!-- ── RATINGS & REVIEWS ── -->
-          <section class="rate-section">
+          <section v-if="isSample" class="rate-section">
             <div class="rate-summary-bar">
               <div class="score-box">
                 <span class="big-score">{{ property.rating || 4.9 }}</span>
@@ -472,8 +469,18 @@
           </section>
 
           <!-- ── CONTACT HOST SECTION ── -->
-          <section class="contact-section">
-            <h2 class="section-title">Direct Host Contact</h2>
+          <section v-if="!isSample" class="contact-section">
+            <h2 class="section-title">Contact the landlord</h2>
+            <p v-if="!hasLandlordContact" class="renters-subtext">The landlord has not added contact details yet. Use Messages to get in touch.</p>
+            <div v-else class="contact-channels-grid">
+              <div v-if="property.contactName" class="channel-pill"><div class="c-info"><span class="c-label">Name</span><span class="c-val">{{ property.contactName }}</span></div></div>
+              <div v-if="property.contactPhone" class="channel-pill ph"><div class="c-icon-badge">TEL</div><div class="c-info"><span class="c-label">Phone</span><span class="c-val">{{ property.contactPhone }}</span></div></div>
+              <div v-if="property.contactSocial" class="channel-pill"><div class="c-info"><span class="c-label">Social / chat</span><span class="c-val">{{ property.contactSocial }}</span></div></div>
+            </div>
+          </section>
+
+          <section v-else class="contact-section">
+            <h2 class="section-title">Direct Host Contact (sample)</h2>
             <div class="contact-channels-grid">
               <div class="channel-pill fb">
                 <div class="c-icon-badge">FB</div>
@@ -512,7 +519,7 @@
                 <span class="price-number">{{ property.price }}</span>
                 <span class="price-freq">/ month</span>
               </div>
-              <div class="booking-guarantee-tag">Instant Booking</div>
+              <div v-if="isSample" class="booking-guarantee-tag">Instant Booking (sample)</div>
             </div>
 
             <div class="booking-card-divider"></div>
@@ -775,6 +782,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { properties } from '../../store.js'
 import GlobalFooter from '../../components/GlobalFooter.vue'
+import TrustBadge from '../../components/TrustBadge.vue'
+import { isSampleListing } from '../../services/trustScore'
 import Panorama360Viewer from '../../components/Panorama360Viewer.vue'
 
 const route = useRoute()
@@ -782,6 +791,8 @@ const router = useRouter()
 const propertyId = parseInt(route.params.id)
 
 // Find property by id or fallback to first one
+const isSample = computed(() => isSampleListing(property.value))
+const hasLandlordContact = computed(() => !!(property.value && (property.value.contactName || property.value.contactPhone || property.value.contactSocial)))
 const property = computed(() => {
   return properties.value.find(p => p.id === propertyId) || properties.value[0]
 })
@@ -929,6 +940,12 @@ const handleChatHost = () => {
 }
 
 // ── Host Data ──
+// "Verified" only when an administrator confirmed this landlord (see Listing checks in the admin console).
+const hostVerified = computed(() => !isSample.value && property.value?.verification?.landlord === 'verified')
+const hostSubtext = computed(() => {
+  if (isSample.value) return 'Sample host: demonstration information only'
+  return hostVerified.value ? 'Identity verified by HomeSweet' : 'Identity not yet verified by HomeSweet'
+})
 const hostData = computed(() => {
   return {
     name: property.value.contactName || `${property.value.name} Host`,

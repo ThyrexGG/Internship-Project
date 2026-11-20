@@ -158,7 +158,7 @@
             <div class="plum-card-details-box">
               <div class="plum-card-top-row">
                 <h3 class="plum-property-name">{{ prop.name }}</h3>
-                <span class="plum-property-rating">★ {{ prop.rating || 4.9 }}</span>
+                <TrustBadge :property="prop" variant="chip" />
               </div>
 
               <div class="plum-property-location">
@@ -910,6 +910,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
+import TrustBadge from '../../components/TrustBadge.vue'
 import { auth, db } from '../../firebase'
 import { doc, getDoc } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
