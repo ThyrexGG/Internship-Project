@@ -157,7 +157,7 @@ Internship-Project-main/
 │   └── views/                        # Route page views
 │       ├── normal/                   # Resident & Renter Views
 │       │   ├── HomeView.vue          # Core resident shell: Home, Favorites, Feeds, Messages, Settings
-│       │   ├── LoginView.vue         # Email/Google Auth, role selection, multi-step password recovery
+│       │   ├── LoginView.vue         # Email/Google Auth, role selection, password reset by email
 │       │   ├── SetupAccountView.vue  # Post-signup redirect wrapper mounting VerifyAccountView
 │       │   ├── SearchResultsView.vue # Split-screen search & interactive vector map engine
 │       │   ├── PropertyDetailView.vue# Property presentation, gallery, amenities & action CTAs
@@ -187,7 +187,7 @@ The routing system is configured via `src/router.js` using `createWebHistory()`.
 | Route Path | View / Component | Name | Access Level | Description & Query / Params |
 | :--- | :--- | :--- | :--- | :--- |
 | `/` | Redirects to `/login` | — | Public | Root redirection |
-| `/login` | `LoginView.vue` | — | Public | Dual-tab login & registration, password recovery |
+| `/login` | `LoginView.vue` | — | Public | Dual-tab login & registration, password reset by email |
 | `/home` | `HomeView.vue` | — | Authenticated / Guest | Primary discovery feed, favorites, social feeds, settings |
 | `/search` | `SearchResultsView.vue` | `SearchResults` | Public | Split-screen listing search with interactive vector map |
 | `/property/:id` | `PropertyDetailView.vue` | `PropertyDetail` | Public | Comprehensive property detail view with photo gallery |
@@ -860,9 +860,12 @@ npm.cmd run build
    - *Current State:* Browser gate checks the signed-in account (verified admin email or role); `firestore.rules`/`storage.rules` enforce it on every request and require `email_verified` for the email match.
    - *Recommended Future Enhancement:* Implement Firebase Custom Claims via Cloud Functions (`admin: true`) for enterprise-tier token claims.
 5. **Guest-Mode Chat:** Browsing as a guest never calls Firebase Auth, so `isAuthenticated()` fails on every chat write from a guest session. Chat (and any other authenticated-write feature) requires a real signed-in account; there is currently no guest-friendly messaging fallback.
-6. **Notification Recipient Targeting:** Several notification-creating call sites (maintenance tickets, payment confirmations, roommate applications, booking requests) don't set the `userId` field of the recipient, so — now that `NotificationDropdown.vue` correctly scopes its read query (see [§7](#7-security-architecture--access-control-policies)) — those notification types won't reach the intended landlord's live bell feed until the writers are updated to target the right UID.
-7. **360° Tour Upload Pipeline:** `Panorama360Viewer.vue` and the property-detail viewing experience are fully built and verified, but there is no landlord-facing UI yet to upload/attach a panorama image to a listing — `panoramaUrl` must be set directly on the `properties/{id}` document today.
-8. **Verify-Account Dev QA Toolbar:** `VerifyAccountView.vue` renders an unconditional "⚙️ Step Bypass" toolbar at the bottom of the screen for jumping between KYC steps during testing. This is intentionally left in place (not gated behind an env flag) per product decision — be aware it's visible in production if you're auditing that screen.
+6. **Notification Recipient Targeting:** *(partly fixed 2026-11-30)* Booking, roommate and demo-payment notifications now carry the landlord's `userId`, and the landlord dashboard reads only its own. Maintenance tickets still have no recipient, because tenancies are sample data.
+7. **360° Room Photos:** *(upload added 2026-11-30)* Landlords can add one when publishing or from their Rental tab (`PanoramaPicker.vue`, `services/panorama.js`). It must be a full 2:1 photo. **Not yet tested with a real stored upload**; if the viewer cannot load it, set CORS on the Storage bucket.
+8. **Verify-Account Dev QA Toolbar:** the "Step Bypass" toolbar shows in development builds only (hidden in production since 2026-11-16).
+9. **Listing links:** pages load exactly the listing in the link (`composables/useListing.js`); unknown ids show "Listing not found".
+10. **Listing reports:** signed-in users can report a real listing; admins see reports under *Listing checks*.
+11. **Not built:** Khmer language, tenant reviews, real payments.
 
 ### 10.2 Planned: Web Scraping & Elasticsearch Search (Not Started)
 The app is currently 100% client-side Vue talking directly to Firebase — no backend server exists. This feature needs one, so it's a bigger lift than a normal fix. Not yet built; captured here as the agreed plan for when it's picked up.

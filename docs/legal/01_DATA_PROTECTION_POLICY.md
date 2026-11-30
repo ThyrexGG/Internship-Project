@@ -26,7 +26,7 @@
 | Consent before social sign-up *(2026-11-16)* | `LoginView.vue` | Google sign-up needs the age check + terms box first. A "Log in with Google" for an email that never signed up is undone (account deleted) and the person is sent to Sign up, so no account exists without consent. |
 | Privacy shown in the UI *(2026-11-16)* | `PrivacyHighlights.vue` | "Privacy at a glance" tiles on `/privacy`, a short notice on the sign-up form, an ID-handling banner on the ID step, and a one-line strip in the footer. |
 | Immediate ID feedback *(2026-11-16)* | `IdUploadStep.vue`, `ID_PRIVACY` in `legal.js` | Banner before upload and a status message the moment a photo is chosen or removed. The photo is dropped from memory on retake, on leaving the step, and after submission. Live-mode text promises 30-day deletion, which still needs blocker B5. |
-| ID-card password-recovery now follows `KYC_MODE` *(2026-11-16)* | `LoginView.vue` | It used to send the ID photo to Google Vision in any mode when a key was set, and could invent a random ID number. Now only `live` calls Vision, `test` uses the fixed demo number, and the option is hidden when mode is `off`. |
+| Password recovery by email only *(2026-11-30)* | `LoginView.vue` | Replaces a simulated reset (the code was shown on screen and no password changed) and removes the ID-card and phone options, so recovery no longer handles ID photos or numbers. Firebase sends the reset email. |
 | Dev step-bypass bar hidden in production *(2026-11-16)* | `VerifyAccountView.vue` | Production builds no longer show the toolbar that lets anyone jump to any verification step. |
 | Privacy Policy and Terms of Use | `/privacy`, `/terms`, footer | In-app source of truth for user-facing text. |
 | Misleading claims removed | `SuccessStep.vue`, `RentalDashboard.vue`, footer | Removed "256-bit", fake "98.6%", "Est. 15 mins", "Protected by Escrow", "Legally Binding", "© HomeSweet, Inc." |
@@ -63,6 +63,8 @@ As far as the team could establish (desk knowledge, **no lawyer consulted, not r
 | Payment *records* (no real money) | `payments` | Payer, landlord, admin | Medium | |
 | Agreements | `agreements`, Storage `agreement_docs/*` | Parties + admin; **Storage: any signed-in user** | High | Blocker B3 |
 | Notifications | `notifications` | Recipient / admin | Low | |
+| Listing reports: reason, optional note, reporter's account id | `notifications` (`type: listing_report`) | Admin only | Medium | *(2026-11-30)* Signed-in users only |
+| 360° room photos | Storage `property_images/*` | **Public** | Medium | *(2026-11-30)* Resized in the browser, which removes camera metadata. The uploader is asked to keep people and documents out of the picture |
 
 ---
 
@@ -165,4 +167,5 @@ Cloud Functions needed for B4/B5 need the Blaze plan — the charter lists that 
 |---|---|---|
 | 2026-11-06 | team (drafted with Claude) | v1 |
 | 2026-11-16 | team (with Claude) | Meeting-note changes: age gate, privacy shown in the UI, immediate ID feedback, social sign-up consent, ID-recovery path fixed. Policy text bumped to `2026-11-16-draft` (new consent-record row, ID-photo and Children sections). |
+| 2026-11-30 | team (with Claude) | Password reset now by email only. Added 360° room photos and listing reports to the data inventory. Listing links no longer fall back to another room; roommate applications now meet the access rules. Policy text `2026-11-30-draft`. |
 | 2026-11-20 | team (with Claude) | Sample data hidden unless `VUE_APP_DEMO_DATA=on` (tenancy, notifications, chats, landlord profile). Removed a real team member's name, date of birth and phone number that were hard-coded as the default profile in `HomeView.vue`, and that could be saved into other users' profiles. Home profile editor now saves phone/DOB to the private document and applies the 18+ check. Chat no longer invents email addresses or phone numbers for real contacts. |\n| 2026-11-20 | team (with Claude) | B1: phone and date of birth moved to a private subdocument (`users/{uid}/private/details`); chat no longer shows other members' phone numbers. Rule fix: a member can now set their own `verificationStatus` to `pending` when submitting verification (it was being denied). Policy text `2026-11-20-draft`. |
