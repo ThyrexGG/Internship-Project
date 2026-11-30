@@ -1,5 +1,7 @@
 <template>
-  <div class="payment-flow-page">
+  <ListingMissing v-if="!currentProperty" :status="listingStatus" @retry="reload" />
+  <div v-else class="payment-flow-page">
+    <p v-if="payError" class="demo-pay-error" role="alert">{{ payError }}</p>
     <!-- SCREEN 1: SPLIT SCREEN CHECKOUT FORM -->
     <div v-if="currentStep === 1" class="split-checkout-layout">
       <!-- Left Hero Banner -->
@@ -380,7 +382,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { properties } from '../../store.js'
+import ListingMissing from '../../components/ListingMissing.vue'
+import { useListing } from '../../composables/useListing'
+import { notifyUser } from '../../services/notifications'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
 
@@ -392,11 +396,10 @@ const currentStep = ref(1)
 const showReceiptModal = ref(false)
 const isProcessing = ref(false)
 
-// Property info
-const propertyId = computed(() => Number(route.params.id) || 1)
-const currentProperty = computed(() => {
-  return properties.value.find(p => p.id === propertyId.value) || properties.value[0]
-})
+// Property info. "/payment" with no listing id is the demo checkout for sample listing 1;
+// a link to a listing that does not exist says so instead of showing another one.
+const { property: currentProperty, status: listingStatus, reload } = useListing(route.params.id || '1')
+const payError = ref('')
 
 const propertyTitle = computed(() => {
   if (currentProperty.value && currentProperty.value.id !== 1) {
@@ -502,13 +505,21 @@ function proceedToConfirmation() {
 }
 
 async function handlePayNow() {
+  payError.value = ''
+  if (!auth.currentUser) {
+    payError.value = 'Please sign in first. Nothing has been recorded.'
+    return
+  }
   isProcessing.value = true
+  const landlordId = currentProperty.value.ownerId || currentProperty.value.userId || null
 
   const paymentRecord = {
-    userId: auth.currentUser?.uid || 'guest_' + Date.now(),
+    userId: auth.currentUser.uid,
+    landlordId,
+    demo: true,
     userName: cardName.value || auth.currentUser?.displayName || 'Resident User',
     userEmail: auth.currentUser?.email || 'resident@example.com',
-    propertyId: propertyId.value,
+    propertyId: currentProperty.value.id,
     propertyName: propertyTitle.value,
     planName: planName.value,
     amount: total.value,
@@ -528,27 +539,31 @@ async function handlePayNow() {
     // 1. Record payment in Firestore 'payments'
     await addDoc(collection(db, 'payments'), paymentRecord)
 
-    // 2. Create notification in Firestore 'notifications'
-    await addDoc(collection(db, 'notifications'), {
+  } catch (err) {
+    // Do NOT show a receipt: nothing was saved.
+    console.warn('Payment not recorded:', err)
+    payError.value = 'We could not record this demo payment. Check your connection and try again.'
+    isProcessing.value = false
+    return
+  }
+
+  // 2. Tell the landlord (a failure here does not undo the record)
+  try {
+    await notifyUser(landlordId, {
       type: 'payment',
-      title: 'Payment Received',
-      desc: `${paymentRecord.propertyName} payment of $${paymentRecord.amount} was completed successfully.`,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      group: 'Today',
-      unread: true,
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      title: 'Demo payment recorded',
+      desc: `A demo payment of $${paymentRecord.amount} was recorded for ${paymentRecord.propertyName}.`,
       roomName: paymentRecord.propertyName,
       amount: `$${paymentRecord.amount}`,
-      orderNumber: paymentRecord.orderNumber,
-      createdAt: new Date().toISOString()
+      orderNumber: paymentRecord.orderNumber
     })
-  } catch (err) {
-    console.warn('Payment recording notice:', err)
-  } finally {
-    isProcessing.value = false
-    currentStep.value = 3
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (notifErr) {
+    console.warn('Landlord notification not sent:', notifErr)
   }
+
+  isProcessing.value = false
+  currentStep.value = 3
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function handleDone() {
@@ -569,6 +584,15 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.demo-pay-error {
+  margin: 0;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.demo-pay-error { background: #FEE2E2; color: #991B1B; }
+
 .payment-flow-page {
   width: 100%;
   min-height: 100vh;

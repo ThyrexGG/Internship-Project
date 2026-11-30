@@ -1,5 +1,6 @@
 <template>
-  <div class="find-roommate-page">
+  <ListingMissing v-if="!property" :status="listingStatus" @retry="reload" />
+  <div v-else class="find-roommate-page">
     
     <!-- Hero Image Area -->
     <section class="hero-section">
@@ -223,21 +224,18 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GlobalFooter from '../../components/GlobalFooter.vue'
-import { properties } from '../../store.js'
+import ListingMissing from '../../components/ListingMissing.vue'
+import { useListing } from '../../composables/useListing'
+import { notifyUser } from '../../services/notifications'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
 
 const route = useRoute()
 const router = useRouter()
-const propertyId = parseInt(route.params.id)
-
-// Find property
-const property = computed(() => {
-  return properties.value.find(p => p.id === propertyId) || properties.value[0]
-})
+const { property, status: listingStatus, reload } = useListing(route.params.id)
 
 const selectedRoom = ref('101A')
 const isSubmitting = ref(false)
@@ -276,23 +274,34 @@ const onFileAttached = (e) => {
 const handleSubmit = async () => {
   if (isSubmitting.value) return
 
+  if (!auth.currentUser) {
+    toastMessage.value = 'Please sign in to apply. Nothing has been sent.'
+    showToast.value = true
+    setTimeout(() => { showToast.value = false }, 3500)
+    return
+  }
+
   isSubmitting.value = true
   
   try {
     const monthlySharePrice = Math.round(property.value.price / 2)
     const applicantName = `${form.firstName || 'Resident'} ${form.lastName || 'Applicant'}`.trim()
 
+    const landlordId = property.value.ownerId || property.value.userId || null
+
     // 1. Real persistence to Firestore 'rental_applications' collection
-    await addDoc(collection(db, 'rental_applications'), {
+    const docRef = await addDoc(collection(db, 'rental_applications'), {
       propertyId: property.value.id,
       propertyName: property.value.name,
       propertyLocation: property.value.location,
       selectedRoom: selectedRoom.value,
       price: monthlySharePrice,
       isRoommateSharing: true,
-      tenantId: auth.currentUser?.uid || 'guest_' + Date.now(),
+      applicantId: auth.currentUser.uid, // required by firestore.rules
+      landlordId,
+      tenantId: auth.currentUser.uid,
       tenantName: applicantName,
-      tenantEmail: auth.currentUser?.email || '',
+      tenantEmail: auth.currentUser.email || '',
       firstName: form.firstName,
       lastName: form.lastName,
       dob: form.dob,
@@ -306,22 +315,19 @@ const handleSubmit = async () => {
       createdAt: new Date().toISOString()
     })
 
-    // 2. Add real notification for landlord
+    // 2. Tell the landlord (sample listings have no landlord account)
     try {
-      await addDoc(collection(db, 'notifications'), {
+      await notifyUser(landlordId, {
         type: 'booking',
         title: 'New Roommate Application',
         desc: `${applicantName} applied for room ${selectedRoom.value} in ${property.value.name}.`,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        group: 'Today',
-        unread: true,
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         roomName: `${property.value.name}, Room ${selectedRoom.value}`,
         amount: `$${monthlySharePrice}`,
-        createdAt: new Date().toISOString()
+        applicationId: docRef.id,
+        propertyId: property.value.id
       })
     } catch (notifErr) {
-      console.warn("Notification sync notice:", notifErr)
+      console.warn('Landlord notification not sent:', notifErr)
     }
 
     toastMessage.value = 'Application submitted successfully!'

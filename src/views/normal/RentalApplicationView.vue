@@ -1,5 +1,6 @@
 <template>
-  <div class="app-page">
+  <ListingMissing v-if="!property" :status="listingStatus" @retry="reload" />
+  <div v-else class="app-page">
 
     <!-- ── HERO (always visible) ── -->
     <header class="app-hero">
@@ -427,17 +428,17 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { properties } from '../../store.js'
+import ListingMissing from '../../components/ListingMissing.vue'
+import { useListing } from '../../composables/useListing'
+import { notifyUser } from '../../services/notifications'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
 
 const route = useRoute()
 const router = useRouter()
 
-const propertyId = parseInt(route.params.id)
-const property = computed(() => {
-  return properties.value.find(p => p.id === propertyId) || properties.value[0]
-})
+const propertyId = route.params.id
+const { property, status: listingStatus, reload } = useListing(propertyId)
 
 const currentStep = ref(1)
 const isSubmitting = ref(false)
@@ -523,24 +524,19 @@ const submitApplication = async () => {
     const docRef = await addDoc(collection(db, 'rental_applications'), applicationRecord)
     submittedApplicationId.value = docRef.id
 
-    // 2. Persist notification to Firestore 'notifications' collection for Landlord panel
+    // 2. Tell the landlord (sample listings have no landlord account)
     try {
-      await addDoc(collection(db, 'notifications'), {
+      await notifyUser(applicationRecord.landlordId, {
         type: 'booking',
         title: 'New Booking Request',
         desc: `${applicationRecord.tenantName} has requested to book ${property.value.name}.`,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        group: 'Today',
-        unread: true,
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         roomName: property.value.name,
         amount: `$${grandTotal.value}`,
         applicationId: docRef.id,
-        propertyId: property.value.id,
-        createdAt: new Date().toISOString()
+        propertyId: property.value.id
       })
     } catch (notifErr) {
-      console.warn('Notification sync fallback:', notifErr)
+      console.warn('Landlord notification not sent:', notifErr)
     }
 
     currentStep.value = 4

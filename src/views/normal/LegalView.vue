@@ -47,6 +47,8 @@
               <tr><td>Listings, photos, favourites, feed posts, friend requests, roommate requests</td><td>To run the marketplace and social features.</td></tr>
               <tr><td>Messages and attachments you send in chat</td><td>To deliver them to the person you are talking to.</td></tr>
               <tr><td>Rental applications, agreements and payment records</td><td>To process applications between tenants and landlords.</td></tr>
+              <tr><td>360&deg; room photos a landlord uploads (public, like other listing photos)</td><td>To show the room. Keep people, ID cards and papers out of the picture.</td></tr>
+              <tr><td>Reports about a listing: your reason, your note and your account id</td><td>So an administrator can check the listing. Landlords cannot see who reported.</td></tr>
               <tr><td>Identity verification submission (only if you start it &mdash; see section 3)</td><td>To let a reviewer decide whether to award a verified badge.</td></tr>
             </tbody>
           </table>

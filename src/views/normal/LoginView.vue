@@ -26,7 +26,7 @@
       <div class="hero-content">
         <h1 class="hero-title">
           <span v-if="currentFormState === 'auth'">Find your<br />sweet home</span>
-          <span v-else>Safe and Convenience</span>
+          <span v-else>Safe and Convenient</span>
         </h1>
         <p class="hero-subtitle">
           <span v-if="currentFormState === 'auth'">
@@ -50,23 +50,6 @@
         </div>
       </div>
 
-      <!-- Stats bar (Visible only in auth state) -->
-      <div v-if="currentFormState === 'auth'" class="hero-stats">
-        <div class="stat">
-          <span class="stat-value">2.4k+</span>
-          <span class="stat-label">Listings</span>
-        </div>
-        <div class="stat-divider" />
-        <div class="stat">
-          <span class="stat-value">98%</span>
-          <span class="stat-label">Satisfaction</span>
-        </div>
-        <div class="stat-divider" />
-        <div class="stat">
-          <span class="stat-value">12yr</span>
-          <span class="stat-label">Experience</span>
-        </div>
-      </div>
     </div>
 
     <!-- Form Panel (Right by default, Left in forgot-flow) -->
@@ -320,255 +303,61 @@
 
         <!-- STATE 2: RESET PASSWORD -->
         <div v-else-if="currentFormState === 'forgot_password'">
-          <!-- Header -->
           <div class="form-header centered">
             <h2 class="form-title">Reset Password</h2>
-            <p class="form-subtitle">
-              <span v-if="resetMethod === 'email'">Enter your email to reset your password</span>
-              <span v-else-if="resetMethod === 'phone'">Enter your phone number to reset your password</span>
-              <span v-else>Enter your National ID details to verify your account</span>
-            </p>
+            <p class="form-subtitle">Enter your email and we will send you a reset link</p>
           </div>
 
-          <!-- Method Selector -->
-          <div class="method-selector">
-            <button 
-              type="button" 
-              class="method-btn" 
-              :class="{ active: resetMethod === 'email' }" 
-              @click="resetMethod = 'email'"
-            >
-              Email
-            </button>
-            <button 
-              type="button" 
-              class="method-btn" 
-              :class="{ active: resetMethod === 'phone' }" 
-              @click="resetMethod = 'phone'"
-            >
-              Phone
-            </button>
-            <button
-              v-if="KYC_MODE !== 'off'"
-              type="button"
-              class="method-btn"
-              :class="{ active: resetMethod === 'id_card' }"
-              @click="resetMethod = 'id_card'"
-            >
-              ID Card
-            </button>
-          </div>
-
-          <!-- Form -->
-          <form class="auth-form" @submit.prevent="handleGetCode">
-            <!-- Email Method -->
-            <div v-if="resetMethod === 'email'" class="field-group">
-              <label class="field-label">Email address</label>
+          <form class="auth-form" novalidate @submit.prevent="handleSendReset">
+            <div class="field-group">
+              <label class="field-label" for="reset-email">Email address</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
                 </svg>
                 <input
+                  id="reset-email"
                   v-model="resetEmail"
                   type="email"
+                  autocomplete="email"
                   placeholder="Enter your email address"
                   class="field-input"
                   :class="{ error: errors.resetEmail }"
                 />
               </div>
-              <span v-if="errors.resetEmail" class="field-error">{{ errors.resetEmail }}</span>
-            </div>
-
-            <!-- Phone Method -->
-            <div v-else-if="resetMethod === 'phone'" class="field-group">
-              <label class="field-label">Phone number</label>
-              <div class="input-wrapper">
-                <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                </svg>
-                <input
-                  v-model="resetPhone"
-                  type="tel"
-                  placeholder="Enter your phone number"
-                  class="field-input"
-                  :class="{ error: errors.resetPhone }"
-                />
-              </div>
-              <span v-if="errors.resetPhone" class="field-error">{{ errors.resetPhone }}</span>
-            </div>
-
-            <!-- ID Card Method -->
-            <div v-else class="field-group">
-              <label class="field-label">National ID Number</label>
-              <div class="input-wrapper">
-                <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="4" width="18" height="16" rx="2" ry="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="13" y2="12"/><line x1="7" y1="16" x2="9" y2="16"/>
-                </svg>
-                <input
-                  v-model="resetIdNumber"
-                  type="text"
-                  placeholder="Enter your 9 or 12-digit ID"
-                  class="field-input"
-                  :class="{ error: errors.resetIdNumber }"
-                />
-              </div>
-              <span v-if="errors.resetIdNumber" class="field-error">{{ errors.resetIdNumber }}</span>
-              <p class="id-reset-note" role="note">{{ idResetNotice }}</p>
-              
-              <!-- ID Card Upload Scanner -->
-              <div class="id-scanner-upload" @click="triggerIdCardUpload">
-                <input
-                  type="file"
-                  ref="idCardInputRef"
-                  accept="image/*"
-                  class="hidden-input"
-                  @change="handleIdCardFileChange"
-                />
-                
-                <div v-if="isScanningIdCard" class="scanner-scanning">
-                  <div class="scanner-laser"></div>
-                  <span class="scanner-text">Scanning ID card...</span>
-                </div>
-                <div v-else-if="idCardPreview" class="scanner-preview">
-                  <img :src="idCardPreview" alt="ID Preview" class="scanner-img" />
-                  <div class="scanner-overlay-success">✓ Scanned</div>
-                </div>
-                <div v-else class="scanner-placeholder">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                    <circle cx="12" cy="13" r="4"/>
-                  </svg>
-                  <span>Upload ID Card image to scan</span>
-                </div>
-              </div>
+              <span v-if="errors.resetEmail" class="field-error" role="alert">{{ errors.resetEmail }}</span>
             </div>
 
             <button type="submit" class="btn-primary" :disabled="isLoading">
               <span v-if="isLoading" class="spinner" />
-              <span v-else>{{ resetMethod === 'id_card' ? 'Verify ID' : 'Get Code' }}</span>
+              <span v-else>Send reset link</span>
             </button>
           </form>
 
           <div class="back-to-login">
-            <button type="button" class="btn-link" @click="currentFormState = 'auth'">
+            <button type="button" class="btn-link" @click="backToLogin">
               Back to Log In
             </button>
           </div>
         </div>
 
-        <!-- STATE 3: VERIFY ACCOUNT OTP -->
-        <div v-else-if="currentFormState === 'verify_otp'">
-          <!-- Header -->
-          <div class="form-header centered">
-            <h2 class="form-title">Verify Account</h2>
+        <!-- STATE 3: RESET EMAIL REQUESTED -->
+        <div v-else-if="currentFormState === 'reset_sent'">
+          <div class="form-header centered" role="status">
+            <h2 class="form-title">Check your email</h2>
             <p class="form-subtitle">
-              Please enter the code we sent to your {{ resetMethod === 'email' ? 'email' : (resetMethod === 'phone' ? 'phone' : 'registered contact') }}
+              If an account exists for <strong>{{ resetEmail }}</strong>, a link to set a new password is on its way.
+              It can take a few minutes. Check your spam folder too.
             </p>
           </div>
 
-          <!-- OTP Input Fields -->
-          <div class="otp-container">
-            <div class="otp-inputs">
-              <input
-                v-for="(digit, idx) in 6"
-                :key="idx"
-                v-model="otpDigits[idx]"
-                type="text"
-                maxlength="1"
-                class="otp-input"
-                @input="handleOtpInput(idx, $event)"
-                @keydown.delete="handleOtpBackspace(idx, $event)"
-                autocomplete="off"
-                inputmode="numeric"
-              />
-            </div>
-          </div>
+          <button type="button" class="btn-primary" @click="backToLogin">Back to Log In</button>
 
-          <button type="button" class="btn-primary" @click="handleVerifyOtp" :disabled="isLoading">
-            <span v-if="isLoading" class="spinner" />
-            <span v-else>Verify</span>
-          </button>
-
-          <div class="otp-footer">
-            <p class="resend-text">
-              Didn't receive your code? 
-              <button type="button" class="btn-link-highlight" @click="handleGetCode">Send code again</button>
-            </p>
-            <button type="button" class="btn-link" @click="currentFormState = 'forgot_password'" style="margin-top: 12px;">
-              Change Recovery Option
+          <div class="back-to-login">
+            <button type="button" class="btn-link" @click="currentFormState = 'forgot_password'">
+              Use a different email
             </button>
           </div>
-        </div>
-
-        <!-- STATE 4: NEW PASSWORD -->
-        <div v-else-if="currentFormState === 'new_password'">
-          <!-- Header -->
-          <div class="form-header centered">
-            <h2 class="form-title">New Password</h2>
-            <p class="form-subtitle">Please enter your new password below</p>
-          </div>
-
-          <!-- Form -->
-          <form class="auth-form" @submit.prevent="handleResetPasswordSubmit">
-            <!-- New Password -->
-            <div class="field-group">
-              <label class="field-label">New Password</label>
-              <div class="input-wrapper password-wrapper">
-                <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
-                </svg>
-                <input
-                  v-model="newPassword"
-                  :type="showNewPassword ? 'text' : 'password'"
-                  placeholder="••••••••"
-                  class="field-input"
-                  :class="{ error: errors.newPassword }"
-                  autocomplete="new-password"
-                />
-                <button type="button" class="toggle-pw" @click="showNewPassword = !showNewPassword" :aria-label="showNewPassword ? 'Hide password' : 'Show password'">
-                  <svg v-if="!showNewPassword" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                  </svg>
-                  <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
-                  </svg>
-                </button>
-              </div>
-              <span v-if="errors.newPassword" class="field-error">{{ errors.newPassword }}</span>
-            </div>
-
-            <!-- Confirm Password -->
-            <div class="field-group">
-              <label class="field-label">Confirm Password</label>
-              <div class="input-wrapper password-wrapper">
-                <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
-                </svg>
-                <input
-                  v-model="confirmPassword"
-                  :type="showConfirmPassword ? 'text' : 'password'"
-                  placeholder="••••••••"
-                  class="field-input"
-                  :class="{ error: errors.confirmPassword }"
-                  autocomplete="new-password"
-                />
-                <button type="button" class="toggle-pw" @click="showConfirmPassword = !showConfirmPassword" :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'">
-                  <svg v-if="!showConfirmPassword" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                  </svg>
-                  <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
-                  </svg>
-                </button>
-              </div>
-              <span v-if="errors.confirmPassword" class="field-error">{{ errors.confirmPassword }}</span>
-            </div>
-
-            <button type="submit" class="btn-primary" :disabled="isLoading">
-              <span v-if="isLoading" class="spinner" />
-              <span v-else>Reset Password</span>
-            </button>
-          </form>
         </div>
 
         <!-- Bottom Guest Link -->
@@ -593,9 +382,9 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { auth, db } from '../../firebase'
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo, signOut } from 'firebase/auth'
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo, signOut, sendPasswordResetEmail } from 'firebase/auth'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
-import { buildConsentRecord, checkAge, MIN_AGE, KYC_MODE, DEMO_ID_NUMBER, ID_PRIVACY } from '../../config/legal'
+import { buildConsentRecord, checkAge, MIN_AGE } from '../../config/legal'
 import PrivacyHighlights from '../../components/PrivacyHighlights.vue'
 import heroImage from '@/assets/hero_sunset_deck.png'
 
@@ -631,41 +420,19 @@ const todayIso = computed(() => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 })
 
-// Shown under the ID-card recovery option: says what happens to the photo in the current mode
-const idResetNotice = computed(() => ID_PRIVACY[KYC_MODE === 'live' ? 'live' : 'test'].short)
-
 const errors = reactive({
   email: '',
   password: '',
   terms: '',
   birth: '',
-  resetEmail: '',
-  resetPhone: '',
-  resetIdNumber: '',
-  newPassword: '',
-  confirmPassword: ''
+  resetEmail: ''
 })
 
 const toast = reactive({ visible: false, message: '', type: 'success' })
 
-// Reset Password Flow States
-const currentFormState = ref('auth') // 'auth', 'forgot_password', 'verify_otp', 'new_password'
-const resetMethod = ref('email') // 'email', 'phone', or 'id_card'
+// Password reset
+const currentFormState = ref('auth') // 'auth', 'forgot_password', 'reset_sent'
 const resetEmail = ref('')
-const resetPhone = ref('')
-const resetIdNumber = ref('')
-const otpDigits = ref(['', '', '', '', '', ''])
-const generatedCode = ref('')
-const newPassword = ref('')
-const confirmPassword = ref('')
-const showNewPassword = ref(false)
-const showConfirmPassword = ref(false)
-
-// ID Card scanning logic refs
-const idCardInputRef = ref(null)
-const idCardFile = ref(null)
-const idCardPreview = ref(null)
-const isScanningIdCard = ref(false)
 
 // Computed hero panel image based on current form state
 const currentHeroImage = computed(() => {
@@ -677,63 +444,6 @@ const currentHeroImage = computed(() => {
 function showToast(message, type = 'success') {
   toast.message = message; toast.type = type; toast.visible = true
   setTimeout(() => { toast.visible = false }, 3500)
-}
-
-function triggerIdCardUpload() {
-  if (idCardInputRef.value) {
-    idCardInputRef.value.click()
-  }
-}
-
-async function handleIdCardFileChange(e) {
-  const file = e.target.files[0]
-  if (!file) return
-  idCardFile.value = file
-  idCardPreview.value = URL.createObjectURL(file)
-  isScanningIdCard.value = true
-
-  let detectedId = ''
-  const apiKey = process.env.VUE_APP_GOOGLE_CLOUD_VISION_API_KEY
-  const keyIsSet = apiKey && !apiKey.includes('placeholder') && !apiKey.includes('your_') && apiKey !== 'YOUR_VISION_API_KEY_HERE'
-
-  // Only 'live' mode may send an ID photo to Google Cloud Vision (same rule as the verification flow).
-  // In 'test' mode the photo never leaves this device and we use the fixed demo number instead.
-  if (KYC_MODE === 'live' && keyIsSet) {
-    showToast('Reading your ID number...', 'info')
-    try {
-      const base64Content = await new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = evt => resolve(evt.target.result.split(',')[1])
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-      const resp = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requests: [{ image: { content: base64Content }, features: [{ type: 'TEXT_DETECTION' }] }]
-        })
-      })
-      const data = await resp.json()
-      const fullText = data.responses?.[0]?.fullTextAnnotation?.text || ''
-      const numMatch = fullText.match(/\b\d{9,12}\b/)
-      if (numMatch) detectedId = numMatch[0]
-    } catch (apiErr) {
-      console.warn('Vision API error in LoginView:', apiErr)
-    }
-  } else {
-    await new Promise(resolve => setTimeout(resolve, 900))
-    detectedId = DEMO_ID_NUMBER
-  }
-
-  isScanningIdCard.value = false
-  if (detectedId) {
-    resetIdNumber.value = detectedId
-    // Do not echo the number back in a toast: it would sit on screen for anyone nearby.
-    showToast('ID number read. ' + idResetNotice.value, 'success')
-  } else {
-    showToast("We couldn't read the number. Please type it in.", 'error')
-  }
 }
 
 // Age + terms checks for creating an account (used by email sign-up and social sign-up).
@@ -909,128 +619,48 @@ async function handleSocial(provider) {
 
 function handleForgotPassword() {
   currentFormState.value = 'forgot_password'
-  resetEmail.value = ''
-  resetPhone.value = ''
-  resetIdNumber.value = ''
-  idCardFile.value = null
-  idCardPreview.value = null
+  resetEmail.value = email.value.includes('@') ? email.value.trim() : ''
   errors.resetEmail = ''
-  errors.resetPhone = ''
-  errors.resetIdNumber = ''
 }
 
-async function handleGetCode() {
-  errors.resetEmail = ''
-  errors.resetPhone = ''
-  errors.resetIdNumber = ''
-  
-  if (resetMethod.value === 'email') {
-    if (!resetEmail.value || !/\S+@\S+\.\S+/.test(resetEmail.value)) {
-      errors.resetEmail = 'Please enter a valid email address.'
-      return
-    }
-  } else if (resetMethod.value === 'phone') {
-    const phoneRegex = /^\+?[0-9\s\-()]{8,15}$/
-    if (!resetPhone.value || !phoneRegex.test(resetPhone.value)) {
-      errors.resetPhone = 'Please enter a valid phone number.'
-      return
-    }
-  } else {
-    const idRegex = /^[0-9]{9,12}$/
-    if (!resetIdNumber.value || !idRegex.test(resetIdNumber.value)) {
-      errors.resetIdNumber = 'Please enter a valid 9 or 12-digit ID.'
-      return
-    }
-  }
-  
-  isLoading.value = true
-  
-  setTimeout(() => {
-    // Generate random 6-digit verification code
-    const code = Math.floor(100000 + Math.random() * 900000).toString()
-    generatedCode.value = code
-    
-    // Clear OTP digit array
-    otpDigits.value = ['', '', '', '', '', '']
-    isLoading.value = false
-    currentFormState.value = 'verify_otp'
-    
-    // Show verification code toast
-    showToast(`HomeSweet Code: ${code}`, 'success')
-    console.log(`[HomeSweet Password Reset] OTP Verification Code: ${code}`)
-  }, 1000)
-}
-
-function handleVerifyOtp() {
-  const enteredCode = otpDigits.value.join('')
-  if (enteredCode.length < 6) {
-    showToast('Please enter the full 6-digit code.', 'error')
-    return
-  }
-  
-  if (enteredCode !== generatedCode.value) {
-    showToast('Invalid verification code.', 'error')
-    return
-  }
-  
-  showToast('Code verified successfully!', 'success')
-  currentFormState.value = 'new_password'
-  newPassword.value = ''
-  confirmPassword.value = ''
-  errors.newPassword = ''
-  errors.confirmPassword = ''
-}
-
-async function handleResetPasswordSubmit() {
-  errors.newPassword = ''
-  errors.confirmPassword = ''
-  
-  if (!newPassword.value || newPassword.value.length < 6) {
-    errors.newPassword = 'Password must be at least 6 characters.'
-    return
-  }
-  
-  if (newPassword.value !== confirmPassword.value) {
-    errors.confirmPassword = 'Passwords do not match.'
-    return
-  }
-  
-  isLoading.value = true
-  
-  setTimeout(() => {
-    isLoading.value = false
-    showToast('Password reset successfully! Please log in.', 'success')
-    currentFormState.value = 'auth'
-    activeTab.value = 'login'
-    
-    // Pre-fill email/username if reset by email
-    if (resetMethod.value === 'email') {
-      email.value = resetEmail.value
-    }
+function backToLogin() {
+  if (currentFormState.value === 'reset_sent') {
+    email.value = resetEmail.value
     password.value = ''
-  }, 1500)
-}
-
-function handleOtpInput(index, event) {
-  const val = event.target.value
-  otpDigits.value[index] = val.replace(/[^0-9]/g, '')
-  
-  // Auto-focus next box if digit entered
-  if (otpDigits.value[index] && index < 5) {
-    const nextInput = event.target.nextElementSibling
-    if (nextInput) {
-      nextInput.focus()
-    }
   }
+  currentFormState.value = 'auth'
+  activeTab.value = 'login'
 }
 
-function handleOtpBackspace(index, event) {
-  // If current box is empty, move focus to previous box
-  if (!otpDigits.value[index] && index > 0) {
-    const prevInput = event.target.previousElementSibling
-    if (prevInput) {
-      prevInput.focus()
+// Firebase emails a one-time link; the new password is set on Firebase's own page.
+async function handleSendReset() {
+  errors.resetEmail = ''
+  const address = resetEmail.value.trim()
+  if (!/^\S+@\S+\.\S+$/.test(address)) {
+    errors.resetEmail = 'Please enter a valid email address.'
+    return
+  }
+
+  isLoading.value = true
+  try {
+    await sendPasswordResetEmail(auth, address)
+    resetEmail.value = address
+    currentFormState.value = 'reset_sent'
+  } catch (err) {
+    if (err.code === 'auth/user-not-found') {
+      // Same answer as success, so this screen cannot be used to find out who has an account
+      resetEmail.value = address
+      currentFormState.value = 'reset_sent'
+    } else if (err.code === 'auth/invalid-email') {
+      errors.resetEmail = 'Please enter a valid email address.'
+    } else if (err.code === 'auth/too-many-requests') {
+      errors.resetEmail = 'Too many tries. Please wait a few minutes and try again.'
+    } else {
+      console.warn('Password reset failed:', err.code || err.message)
+      errors.resetEmail = 'We could not send the email. Check your connection and try again.'
     }
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -1108,6 +738,7 @@ function handleGuest() { router.push('/home') }
   font-size: clamp(2rem, 3.5vw, 3rem);
   font-weight: 400; line-height: 1.1;
   margin-bottom: 14px;
+  color: #fff;
 }
 
 .hero-subtitle {
@@ -1146,20 +777,6 @@ function handleGuest() { router.push('/home') }
   border-radius: 50%;
 }
 
-/* Stats bar */
-.hero-stats {
-  position: absolute; bottom: 0; left: 0; right: 0; z-index: 2;
-  display: flex; align-items: center; justify-content: space-around;
-  padding: 18px 32px;
-  background: rgba(255,255,255,0.12);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(255,255,255,0.15);
-}
-
-.stat { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; }
-.stat-value { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.01em; }
-.stat-label { font-size: 0.7rem; color: rgba(255,255,255,0.7); font-weight: 400; }
-.stat-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.2); }
 
 /* ── FORM PANEL (RIGHT BY DEFAULT) ── */
 .form-panel {
@@ -1302,44 +919,6 @@ function handleGuest() { router.push('/home') }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(42, 36, 33, 0.08);
 }
 
-/* Method Selector */
-.method-selector {
-  display: flex;
-  background: #F4F0EC;
-  border: 1px solid #EDE8E3;
-  border-radius: 9999px;
-  padding: 4px;
-  margin-bottom: 24px;
-}
-
-.method-btn {
-  flex: 1;
-  padding: 10px 0;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #777;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.22s ease;
-}
-
-.method-btn:hover {
-  color: #333;
-}
-
-.method-btn.active {
-  background: #ffffff;
-  color: #5C4E4E;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
 /* Header */
 .form-header { margin-bottom: 22px; }
 .form-header.centered { text-align: center; }
@@ -1433,7 +1012,6 @@ function handleGuest() { router.push('/home') }
 }
 .login-privacy-note { font-size: 0.75rem; color: #6B5D5D; text-align: center; margin: -4px 0 4px; line-height: 1.5; }
 .login-privacy-note a { color: #473B3B; text-decoration: underline; font-weight: 600; }
-.id-reset-note { font-size: 0.75rem; color: #14532D; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 6px 10px; margin-top: 6px; line-height: 1.4; }
 
 /* Remember me */
 .remember-row { display: flex; align-items: center; margin: 4px 0; }
@@ -1541,8 +1119,8 @@ function handleGuest() { router.push('/home') }
 }
 .btn-guest:hover { color: #2A2421; }
 
-/* Back to Log In & OTP Footer Links */
-.back-to-login, .otp-footer {
+/* Back to Log In */
+.back-to-login {
   text-align: center;
   margin-top: 16px;
   margin-bottom: 16px;
@@ -1561,165 +1139,6 @@ function handleGuest() { router.push('/home') }
 
 .btn-link:hover {
   color: #a0622a;
-}
-
-.resend-text {
-  font-size: 0.8rem;
-  color: #666;
-}
-
-.btn-link-highlight {
-  background: none;
-  border: none;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #4285F4;
-  cursor: pointer;
-  transition: opacity 0.2s;
-  padding: 0;
-  margin-left: 4px;
-}
-
-.btn-link-highlight:hover {
-  text-decoration: underline;
-}
-
-/* OTP Digits styling */
-.otp-container {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 22px;
-  margin-top: 10px;
-}
-
-.otp-inputs {
-  display: flex;
-  gap: 10px;
-}
-
-.otp-input {
-  width: 48px;
-  height: 48px;
-  border: 1.5px solid #e8e8e8;
-  border-radius: 10px;
-  text-align: center;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #5C4E4E;
-  background: #fff;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.otp-input:focus {
-  border-color: #5C4E4E;
-  box-shadow: 0 0 0 3px rgba(92,78,78,0.1);
-}
-
-/* ID Card scanner styling */
-.hidden-input {
-  display: none;
-}
-
-.id-scanner-upload {
-  width: 100%;
-  height: 100px;
-  border: 1.5px dashed #ccc;
-  border-radius: 11px;
-  margin-top: 10px;
-  cursor: pointer;
-  background: #fdfdfd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
-  transition: border-color 0.2s, background 0.2s;
-}
-
-.id-scanner-upload:hover {
-  border-color: #5C4E4E;
-  background: #fcf8f5;
-}
-
-.scanner-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: #888;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.scanner-preview {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000;
-}
-
-.scanner-img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.scanner-overlay-success {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  background: #2e7d32;
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.scanner-scanning {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.scanner-text {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #5C4E4E;
-  z-index: 2;
-  animation: pulse 1.5s infinite;
-}
-
-.scanner-laser {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: #e53935;
-  box-shadow: 0 0 8px #e53935;
-  animation: scan 2s infinite linear;
-}
-
-@keyframes scan {
-  0% { top: 0%; }
-  50% { top: 100%; }
-  100% { top: 0%; }
-}
-
-@keyframes pulse {
-  0% { opacity: 1; }
-  50% { opacity: 0.5; }
-  100% { opacity: 1; }
 }
 
 /* Toast */

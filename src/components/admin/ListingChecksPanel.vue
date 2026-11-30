@@ -13,6 +13,7 @@
 
     <p v-if="error" class="lc-error" role="alert">{{ error }}</p>
     <p v-else-if="!loading && !listings.length" class="lc-empty">No real listings yet. Sample listings are not checked here.</p>
+    <p v-if="reportError" class="lc-error" role="alert">{{ reportError }}</p>
 
     <ul class="lc-list">
       <li v-for="item in listings" :key="item.id" class="lc-item">
@@ -21,6 +22,14 @@
             <strong class="lc-name">{{ item.name || 'Untitled listing' }}</strong>
             <span class="lc-meta">{{ item.location || 'No location' }} · ${{ item.price || '?' }}/month</span>
             <span class="lc-meta">Owner account: {{ ownerLabel(item) }}</span>
+            <details v-if="reports[item.id]" class="lc-reports">
+              <summary>{{ reports[item.id].length }} {{ reports[item.id].length === 1 ? 'report' : 'reports' }} from users</summary>
+              <ul>
+                <li v-for="r in reports[item.id]" :key="r.id">
+                  {{ r.date }}: {{ r.reason }}<template v-if="r.details"> ({{ r.details }})</template>
+                </li>
+              </ul>
+            </details>
           </div>
           <TrustBadge :property="withDraft(item)" variant="chip" />
           <button type="button" class="lc-btn" :aria-expanded="openId === item.id" @click="toggle(item)">
@@ -68,9 +77,10 @@
 <script setup>
 /* global defineEmits */
 import { ref, reactive, onMounted } from 'vue'
-import { collection, getDocs, getDoc, doc, updateDoc } from 'firebase/firestore'
+import { collection, getDocs, getDoc, doc, updateDoc, query, where } from 'firebase/firestore'
 import { db, auth } from '../../firebase'
 import TrustBadge from '../TrustBadge.vue'
+import { groupReports } from '../../services/reports'
 
 const emit = defineEmits(['saved'])
 
@@ -81,6 +91,19 @@ const saving = ref(false)
 const error = ref('')
 const openId = ref('')
 const draft = reactive({ landlord: 'unverified', listing: 'unchecked', method: 'documents', note: '' })
+const reports = ref({}) // { propertyId: [reports] }
+const reportError = ref('')
+
+async function loadReports() {
+  reportError.value = ''
+  try {
+    const snap = await getDocs(query(collection(db, 'notifications'), where('targetRole', '==', 'admin')))
+    reports.value = groupReports(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+  } catch (err) {
+    console.warn('Reports load notice:', err.code || err.message)
+    reportError.value = 'User reports could not be loaded.'
+  }
+}
 
 const ownerId = p => p.ownerId || p.userId || p.landlordId || ''
 const ownerLabel = p => ownerId(p) ? `${ownerId(p).slice(0, 8)}...` : 'none recorded'
@@ -94,6 +117,7 @@ function withDraft(item) {
 async function load() {
   loading.value = true
   error.value = ''
+  loadReports()
   try {
     const snap = await getDocs(collection(db, 'properties'))
     listings.value = snap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -165,6 +189,9 @@ onMounted(load)
 .lc-main { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
 .lc-name { font-size: 0.95rem; }
 .lc-meta { font-size: 0.78rem; color: #6B5D5D; }
+.lc-reports { font-size: 0.8rem; color: #7F1D1D; margin-top: 4px; }
+.lc-reports summary { cursor: pointer; font-weight: 700; }
+.lc-reports ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
 .lc-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid #EDE8E3; display: flex; flex-direction: column; gap: 12px; }
 .lc-form fieldset { border: 1px solid #EDE8E3; border-radius: 10px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
 .lc-form legend { font-size: 0.78rem; font-weight: 700; padding: 0 6px; color: #5C4E4E; }

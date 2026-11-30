@@ -1,5 +1,6 @@
 <template>
-  <div class="property-detail-page">
+  <ListingMissing v-if="!property" :status="listingStatus" @retry="reload" />
+  <div v-else class="property-detail-page">
     
     <!-- ══════════════════════════════════════════════════════════════
          1. TOP NAVIGATION / BREADCRUMB BAR
@@ -92,6 +93,7 @@
           </div>
 
           <TrustBadge :property="property" variant="panel" />
+          <ReportListing v-if="!isSample" :property="property" />
         </div>
       </header>
 
@@ -780,7 +782,9 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { properties } from '../../store.js'
+import ListingMissing from '../../components/ListingMissing.vue'
+import ReportListing from '../../components/ReportListing.vue'
+import { useListing } from '../../composables/useListing'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import TrustBadge from '../../components/TrustBadge.vue'
 import { isSampleListing } from '../../services/trustScore'
@@ -788,14 +792,10 @@ import Panorama360Viewer from '../../components/Panorama360Viewer.vue'
 
 const route = useRoute()
 const router = useRouter()
-const propertyId = parseInt(route.params.id)
+const { property, status: listingStatus, reload } = useListing(route.params.id)
 
-// Find property by id or fallback to first one
 const isSample = computed(() => isSampleListing(property.value))
 const hasLandlordContact = computed(() => !!(property.value && (property.value.contactName || property.value.contactPhone || property.value.contactSocial)))
-const property = computed(() => {
-  return properties.value.find(p => p.id === propertyId) || properties.value[0]
-})
 
 // Images Array
 const propertyImages = computed(() => {
@@ -933,8 +933,8 @@ const handleChatHost = () => {
   router.push({
     path: '/chat',
     query: {
-      landlordId: `landlord_${property.value.id}`,
-      contact: `${property.value.name} Host`
+      landlordId: property.value.ownerId || property.value.userId || `landlord_${property.value.id}`,
+      contact: property.value.contactName || `${property.value.name} Host`
     }
   })
 }

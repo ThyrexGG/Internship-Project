@@ -229,7 +229,7 @@
 
             <!-- Yesterday Group -->
             <div class="notif-date-group" v-if="yesterdayNotifications.length > 0">
-              <h3 class="date-group-title">Yesterday</h3>
+              <h3 class="date-group-title">Earlier</h3>
 
               <div 
                 v-for="notif in yesterdayNotifications" 
@@ -647,6 +647,10 @@
                 <div class="rental-card-overlay"></div>
                 <span class="rental-card-label">{{ prop.name }}</span>
                 <button class="btn-delete-property" @click.stop="deleteProperty(prop.id)">&times;</button>
+                <label v-if="isMyListing(prop)" class="btn-card-360" @click.stop>
+                  <input type="file" accept="image/jpeg,image/png" class="card-360-input" :disabled="busy360 === prop.id" @change="add360ToListing(prop, $event)" />
+                  {{ busy360 === prop.id ? 'Uploading...' : prop.panoramaUrl ? 'Replace 360°' : 'Add 360°' }}
+                </label>
               </div>
             </div>
           </div>
@@ -874,6 +878,12 @@
                     Swimming Pool
                   </label>
                 </div>
+              </div>
+
+              <!-- 360° room view -->
+              <div class="form-section">
+                <h3 class="section-title">360° Room View (optional)</h3>
+                <PanoramaPicker v-model="newListingPanorama" />
               </div>
 
               <!-- Contact Details -->
@@ -1119,17 +1129,21 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { properties } from '../../store.js'
 import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import { getCurrentCoordinates, reverseGeocodeCoordinates } from '../../services/locationService'
 import html2pdf from 'html2pdf.js'
 import { db, storage, auth } from '../../firebase.js'
-import { collection, addDoc, serverTimestamp, doc, deleteDoc, getDocs, updateDoc, setDoc } from 'firebase/firestore'
+import { collection, addDoc, serverTimestamp, doc, deleteDoc, getDocs, updateDoc, setDoc, query, where } from 'firebase/firestore'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { DEMO_DATA } from '../../config/demo'
 import { logOut } from '../../services/session'
+import { onAuthStateChanged } from 'firebase/auth'
+import PanoramaPicker from '../../components/PanoramaPicker.vue'
+import { preparePanorama } from '../../services/panorama'
+import { uploadPanorama } from '../../services/panoramaUpload'
 
 const route = useRoute()
 const router = useRouter()
@@ -1184,23 +1198,37 @@ onMounted(async () => {
       properties.value = [...demoProperties]
     }
 
-    // Fetch live notifications submitted from applications or payments
-    try {
-      const notifSnap = await getDocs(collection(db, 'notifications'))
-      if (!notifSnap.empty) {
-        const liveItems = []
-        notifSnap.forEach(d => {
-          liveItems.push({ id: d.id, ...d.data() })
-        })
-        notifications.value = [...liveItems, ...notifications.value]
-      }
-    } catch (nErr) {
-      console.warn("Live notifications fetch notice:", nErr)
-    }
   } catch (e) {
     console.error("Error fetching properties in Dashboard: ", e)
   }
 })
+// Live notifications for this account only: firestore.rules refuse an unfiltered read,
+// and the signed-in user is not known yet when the page first loads.
+let stopAuthWatch = null
+const myUid = ref('')
+const isToday = iso => !!iso && new Date(iso).toDateString() === new Date().toDateString()
+async function loadMyNotifications (uid) {
+  try {
+    const snap = await getDocs(query(collection(db, 'notifications'), where('userId', '==', uid)))
+    const known = new Set(notifications.value.map(n => n.id))
+    const live = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .map(n => ({ ...n, group: isToday(n.createdAt) ? 'Today' : 'Earlier' }))
+      .filter(n => !known.has(n.id))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    notifications.value = [...live, ...notifications.value]
+  } catch (err) {
+    console.warn('Live notifications fetch notice:', err.code || err.message)
+  }
+}
+onMounted(() => {
+  stopAuthWatch = onAuthStateChanged(auth, user => {
+    myUid.value = user ? user.uid : ''
+    if (user) loadMyNotifications(user.uid)
+  })
+})
+onUnmounted(() => { if (stopAuthWatch) stopAuthWatch() })
+
 const selectedNotif = ref(null)
 const activeNotifTab = ref('main')
 
@@ -1267,7 +1295,7 @@ const filteredNotifications = computed(() => {
 })
 
 const todayNotifications = computed(() => filteredNotifications.value.filter(n => n.group === 'Today'))
-const yesterdayNotifications = computed(() => filteredNotifications.value.filter(n => n.group === 'Yesterday'))
+const yesterdayNotifications = computed(() => filteredNotifications.value.filter(n => n.group !== 'Today'))
 
 // Booking screen actions
 const bookingStatus = ref('pending')
@@ -1551,6 +1579,29 @@ async function generateAIDescription() {
 }
 const newListingImages = ref([])
 const newListingFiles = ref([])
+const newListingPanorama = ref(null)
+const busy360 = ref('')
+
+const isMyListing = prop => !!myUid.value && typeof prop.id === 'string' &&
+  (prop.ownerId === myUid.value || prop.landlordId === myUid.value)
+
+async function add360ToListing (prop, event) {
+  const file = event.target.files[0]
+  event.target.value = ''
+  if (!file) return
+  busy360.value = prop.id
+  try {
+    const url = await uploadPanorama(await preparePanorama(file))
+    await updateDoc(doc(db, 'properties', prop.id), { panoramaUrl: url })
+    prop.panoramaUrl = url
+    triggerToast('360° photo added. Open the listing to check it.')
+  } catch (err) {
+    console.warn('360 upload failed:', err)
+    triggerToast(err.message || 'Could not add the 360° photo.')
+  } finally {
+    busy360.value = ''
+  }
+}
 const newListingContactName = ref('')
 const newListingContactPhone = ref('')
 const newListingContactSocial = ref('')
@@ -1680,6 +1731,8 @@ async function publishListing() {
       ? uploadedImageUrls 
       : ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80']
       
+    const panoramaUrl = newListingPanorama.value ? await uploadPanorama(newListingPanorama.value) : ''
+
     const landlordId = auth.currentUser ? auth.currentUser.uid : 'unknown_landlord'
 
     const newProperty = {
@@ -1705,6 +1758,7 @@ async function publishListing() {
       images: finalImages,
       image: finalImages[0],
       description: newListingDescription.value,
+      ...(panoramaUrl ? { panoramaUrl } : {}),
       landlordId: landlordId,
       ownerId: landlordId,
       createdAt: serverTimestamp()
@@ -1735,6 +1789,7 @@ async function publishListing() {
     newListingDescription.value = ''
     newListingImages.value = []
     newListingFiles.value = []
+    newListingPanorama.value = null
     newListingContactName.value = ''
     newListingContactPhone.value = ''
     newListingContactSocial.value = ''
@@ -1877,6 +1932,15 @@ function changePin() {
 </script>
 
 <style scoped>
+.btn-card-360 {
+  position: absolute; top: 8px; left: 8px; z-index: 3;
+  background: rgba(255,255,255,0.94); color: #2A2421;
+  border-radius: 8px; padding: 5px 10px;
+  font-size: 0.75rem; font-weight: 700; cursor: pointer;
+}
+.btn-card-360:focus-within { outline: 3px solid #5C4E4E; outline-offset: 2px; }
+.card-360-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
