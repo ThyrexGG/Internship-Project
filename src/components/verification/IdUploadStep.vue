@@ -177,17 +177,16 @@
           <li v-for="(err, index) in idValidationErrors" :key="index">✕ {{ err }}</li>
         </ul>
         <button type="button" class="btn-override" @click="proceedAnyway">
-          Bypass & Proceed to Step 3
+          Continue and send for manual review
         </button>
       </div>
       <div v-else class="success-alert">
-        ✔ National ID Verified Successfully!
+        ✔ Photo accepted. A reviewer will check your request.
       </div>
 
       <div v-if="idParsedData" class="data-preview">
-        <p><strong>ID Number:</strong> {{ idParsedData.idNumber || 'Verified' }}</p>
-        <p v-if="idParsedData.dob"><strong>DOB:</strong> {{ idParsedData.dob.toLocaleDateString() }}</p>
-      </div>
+        <p><strong>ID Number:</strong> {{ idParsedData.idNumber || 'Not read' }}</p>
+        </div>
     </div>
   </div>
 </template>
@@ -383,18 +382,14 @@ async function scanIdCard() {
 
   const apiKey = process.env.VUE_APP_GOOGLE_CLOUD_VISION_API_KEY
 
-  // Only 'live' mode may send an ID image to a third-party OCR service. In 'test' mode
-  // (and whenever no key is configured) we advance with simulated demo data instead.
-  if (KYC_MODE !== 'live' || !apiKey || apiKey === 'YOUR_VISION_API_KEY_HERE') {
+  // Only 'live' mode may send an ID image to a third-party OCR service. In 'test' mode we
+  // advance with the fixed demo number. In 'live' mode without a key nothing can be read,
+  // so no value is filled in and a reviewer decides.
+  const canRead = apiKey && apiKey !== 'YOUR_VISION_API_KEY_HERE'
+  if (KYC_MODE !== 'live' || !canRead) {
     setTimeout(() => {
       isScanningId.value = false
-      idParsedData.value = {
-        idNumber: DEMO_ID_NUMBER,
-        sex: "M",
-        nationality: "KHM",
-        dob: new Date(1998, 5, 15),
-        expiryDate: new Date(2030, 5, 15)
-      }
+      idParsedData.value = KYC_MODE === 'test' ? { idNumber: DEMO_ID_NUMBER } : { idNumber: null }
       finish({
         idPreview: idPreview.value,
         idParsedData: idParsedData.value
@@ -424,7 +419,7 @@ async function scanIdCard() {
   } catch (error) {
     console.error("Vision OCR Error:", error)
     // In case of network/key error, allow proceed
-    idValidationErrors.value = ["Vision OCR connection issue. Click below to bypass."]
+    idValidationErrors.value = ["The ID could not be read. You can still continue."]
   } finally {
     isScanningId.value = false
   }
@@ -432,7 +427,7 @@ async function scanIdCard() {
 
 function parseIDData(text) {
   idValidationErrors.value = []
-  const results = { idNumber: null, dob: null, expiryDate: null, sex: null, nationality: null }
+  const results = { idNumber: null }
   const idMatch = text.match(/\b\d{9}\b/)
   if (idMatch) results.idNumber = idMatch[0]
 
@@ -445,11 +440,12 @@ function parseIDData(text) {
   }, 1200)
 }
 
+// Manual review: nothing was read, so nothing is filled in
 function proceedAnyway() {
-  idParsedData.value = { idNumber: "Verified" }
+  idParsedData.value = null
   finish({
-    idPreview: idPreview.value || '/examples/id_good.png',
-    idParsedData: idParsedData.value
+    idPreview: idPreview.value,
+    idParsedData: null
   })
 }
 </script>

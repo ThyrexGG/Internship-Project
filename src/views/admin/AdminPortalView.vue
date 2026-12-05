@@ -760,17 +760,18 @@
                   <tr v-for="item in filteredVerifications" :key="item.id" class="verif-table-row">
                     <td>
                       <div class="applicant-cell">
-                        <img :src="item.userAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&q=80'" class="applicant-avatar" alt="User" />
+                        <img v-if="item.userAvatar" :src="item.userAvatar" class="applicant-avatar" alt="User" />
+                        <span v-else class="applicant-avatar avatar-initial" aria-hidden="true">{{ initialOf(item.userName) }}</span>
                         <div class="applicant-info">
-                          <span class="applicant-name">{{ item.userName }}</span>
-                          <span class="applicant-email">{{ item.userEmail }}</span>
+                          <span class="applicant-name">{{ item.userName || 'Name not provided' }} <span v-if="item.sample" class="sample-tag">Sample</span></span>
+                          <span class="applicant-email">{{ item.userEmail || 'Email not provided' }}</span>
                         </div>
                       </div>
                     </td>
                     <td>
                       <div class="doc-cell">
                         <span class="doc-type">{{ item.idType || 'National ID' }}</span>
-                        <span class="doc-id-num">{{ item.idNumber ? `ID: ${item.idNumber}` : 'Pending ID' }}</span>
+                        <span class="doc-id-num">{{ item.idNumber ? `ID: ${item.idNumber}` : 'ID not provided' }}</span>
                       </div>
                     </td>
                     <td>
@@ -1100,10 +1101,11 @@
           <!-- Left Column: Applicant Meta & Audit -->
           <div class="dossier-left-col">
             <div class="dossier-user-card">
-              <img :src="selectedVerification.userAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&q=80'" class="dossier-avatar" alt="Avatar" />
+              <img v-if="selectedVerification.userAvatar" :src="selectedVerification.userAvatar" class="dossier-avatar" alt="Avatar" />
+              <span v-else class="dossier-avatar avatar-initial" aria-hidden="true">{{ initialOf(selectedVerification.userName) }}</span>
               <div class="dossier-user-info">
-                <h3 class="dossier-user-name">{{ selectedVerification.userName }}</h3>
-                <span class="dossier-user-email">{{ selectedVerification.userEmail }}</span>
+                <h3 class="dossier-user-name">{{ selectedVerification.userName || 'Name not provided' }} <span v-if="selectedVerification.sample" class="sample-tag">Sample</span></h3>
+                <span class="dossier-user-email">{{ selectedVerification.userEmail || 'Email not provided' }}</span>
                 <span v-if="selectedVerification.phone" class="dossier-user-phone">{{ selectedVerification.phone }}</span>
               </div>
             </div>
@@ -1116,15 +1118,7 @@
               </div>
               <div class="meta-data-row">
                 <span class="meta-data-label">Document ID Number:</span>
-                <span class="meta-data-val font-mono">{{ selectedVerification.idNumber || '0102938475' }}</span>
-              </div>
-              <div class="meta-data-row">
-                <span class="meta-data-label">Nationality:</span>
-                <span class="meta-data-val">{{ selectedVerification.nationality || 'Cambodian' }}</span>
-              </div>
-              <div class="meta-data-row">
-                <span class="meta-data-label">Gender:</span>
-                <span class="meta-data-val">{{ selectedVerification.sex || 'Female' }}</span>
+                <span class="meta-data-val font-mono">{{ selectedVerification.idNumber || 'Not provided' }}<template v-if="selectedVerification.idNumber && selectedVerification.kycMode === 'test'"> (demo, test mode)</template></span>
               </div>
               <div class="meta-data-row">
                 <span class="meta-data-label">Submitted Timestamp:</span>
@@ -1159,10 +1153,11 @@
               <div class="doc-media-card">
                 <div class="doc-media-header">
                   <span>National ID / Passport Scan</span>
-                  <a :href="selectedVerification.idPreviewUrl || '/examples/id_good.png'" target="_blank" class="link-open-full">View Full</a>
+                  <a v-if="selectedVerification.idPreviewUrl" :href="selectedVerification.idPreviewUrl" target="_blank" class="link-open-full">View Full</a>
                 </div>
                 <div class="doc-media-img-wrap">
-                  <img :src="selectedVerification.idPreviewUrl || '/examples/id_good.png'" alt="ID Scan" class="doc-media-img" />
+                  <img v-if="selectedVerification.idPreviewUrl" :src="selectedVerification.idPreviewUrl" alt="ID Scan" class="doc-media-img" />
+                  <span v-else class="doc-media-empty">No image stored</span>
                 </div>
               </div>
 
@@ -1173,7 +1168,8 @@
                   <span class="score-pill">{{ selectedVerification.faceMatchScore != null ? `${selectedVerification.faceMatchScore}% Match` : 'Not Auto-Scored' }}</span>
                 </div>
                 <div class="doc-media-img-wrap">
-                  <img :src="selectedVerification.selfieUrl || '/examples/selfie_good.png'" alt="Selfie" class="doc-media-img" />
+                  <img v-if="selectedVerification.selfieUrl" :src="selectedVerification.selfieUrl" alt="Selfie" class="doc-media-img" />
+                  <span v-else class="doc-media-empty">No image stored</span>
                 </div>
               </div>
             </div>
@@ -1189,11 +1185,11 @@
               </div>
               <div class="scorecard-item">
                 <span class="score-lbl">Interactive Liveness</span>
-                <span class="score-stat" :class="selectedVerification.livenessPassed !== false ? 'text-success' : 'text-warning'">{{ selectedVerification.livenessPassed !== false ? 'Passed (head-turn challenge)' : 'Failed' }}</span>
+                <span class="score-stat" :class="selectedVerification.livenessPassed === true ? 'text-success' : 'text-warning'">{{ livenessLabel(selectedVerification) }}</span>
               </div>
               <div class="scorecard-item">
                 <span class="score-lbl">Document Review</span>
-                <span class="score-stat text-muted">Manually Reviewed</span>
+                <span class="score-stat text-muted">{{ selectedVerification.status === 'pending' ? 'Awaiting review' : 'Reviewed by an admin' }}</span>
               </div>
             </div>
 
@@ -1208,7 +1204,7 @@
                 <ul>
                   <li><strong>Facial Match:</strong> a descriptor-distance comparison between the submitted ID photo and the live selfie (on-device, via face-api.js) — not a lookup against any external database.</li>
                   <li><strong>Liveness:</strong> an interactive head-turn challenge, intended to catch a static photo or screen replay.</li>
-                  <li><strong>Document Review:</strong> an admin visually confirms the ID photo is legible and the name/DOB match — there is no automated document legitimacy check.</li>
+                  <li><strong>Document Review:</strong> ID photos and selfies are not stored, so an admin sees only the details above. There is no automated document legitimacy check.</li>
                 </ul>
                 <p class="methodology-limitation">Cambodia has no open government ID-verification API available to third parties. HomeSweet combines client-side biometrics with human admin review — the standard approach for private marketplaces operating in this environment.</p>
               </div>
@@ -1257,7 +1253,7 @@
 
         <div class="reject-dialog-body">
           <p class="reject-dialog-subtitle">
-            Provide a clear explanation for rejecting <strong>{{ selectedVerification?.userName }}</strong>'s submission. The applicant will see this feedback and can resubmit with corrected documents.
+            Provide a clear explanation for rejecting <strong>{{ selectedVerification?.userName || 'this applicant' }}</strong>'s submission. The applicant will see this feedback and can resubmit with corrected documents.
           </p>
 
           <div class="quick-reason-pills">
@@ -1312,6 +1308,8 @@ import { collection, getDocs, addDoc, doc, setDoc, updateDoc, getDoc } from 'fir
 import { onAuthStateChanged } from 'firebase/auth'
 import { logOut } from '../../services/session'
 import ListingChecksPanel from '../../components/admin/ListingChecksPanel.vue'
+import { DEMO_DATA } from '../../config/demo'
+import { reviewableRequest, livenessLabel } from '../../services/verification'
 import { INITIAL_AGREEMENTS, canTransitionAgreement } from '../../services/agreementService'
 
 const router = useRouter()
@@ -1361,7 +1359,8 @@ const propertySort = ref('newest')
 const verificationSearch = ref('')
 const verificationStatusFilter = ref('all')
 const verificationSort = ref('newest')
-const verificationRequests = ref([
+// Made-up requests for local demos only (VUE_APP_DEMO_DATA=on). They are labelled "Sample" and never saved.
+const SAMPLE_VERIFICATIONS = [
   {
     id: 'VR-2026-001',
     userId: 'user_sophia_01',
@@ -1379,9 +1378,7 @@ const verificationRequests = ref([
     submittedAt: '2026-09-06T14:30:00Z',
     reviewedAt: null,
     reviewedBy: null,
-    rejectionReason: '',
-    nationality: 'Cambodian',
-    sex: 'Female'
+    rejectionReason: ''
   },
   {
     id: 'VR-2026-002',
@@ -1400,9 +1397,7 @@ const verificationRequests = ref([
     submittedAt: '2026-09-05T09:15:00Z',
     reviewedAt: '2026-09-05T10:00:00Z',
     reviewedBy: 'SuperAdmin',
-    rejectionReason: '',
-    nationality: 'Cambodian',
-    sex: 'Male'
+    rejectionReason: ''
   },
   {
     id: 'VR-2026-003',
@@ -1421,11 +1416,12 @@ const verificationRequests = ref([
     submittedAt: '2026-09-04T16:45:00Z',
     reviewedAt: '2026-09-04T17:10:00Z',
     reviewedBy: 'SuperAdmin',
-    rejectionReason: 'ID photo is severely blurred and unreadable. Please submit a well-lit scan.',
-    nationality: 'French',
-    sex: 'Male'
+    rejectionReason: 'ID photo is severely blurred and unreadable. Please submit a well-lit scan.'
   }
-])
+]
+const verificationRequests = ref(DEMO_DATA ? SAMPLE_VERIFICATIONS.map(v => ({ ...v, sample: true })) : [])
+
+const initialOf = name => (name || '?').trim().charAt(0).toUpperCase()
 
 // Toast Notification
 const toast = ref({
@@ -1664,7 +1660,7 @@ async function approveVerification(item) {
   item.rejectionReason = ''
 
   try {
-    if (item.id && !item.id.startsWith('VR-')) {
+    if (!item.sample) {
       await updateDoc(doc(db, 'verification_requests', item.id), {
         status: 'approved',
         reviewedAt: item.reviewedAt,
@@ -1672,10 +1668,10 @@ async function approveVerification(item) {
         rejectionReason: ''
       })
     }
-    if (item.userId) {
+    if (item.userId && !item.sample) {
       await setDoc(doc(db, 'users', item.userId), {
         verificationStatus: 'verified',
-        idNumber: item.idNumber || 'Verified',
+        ...(item.idNumber ? { idNumber: item.idNumber } : {}),
         verifiedAt: item.reviewedAt
       }, { merge: true })
     }
@@ -1712,7 +1708,7 @@ async function confirmRejection() {
   item.rejectionReason = reason
 
   try {
-    if (item.id && !item.id.startsWith('VR-')) {
+    if (!item.sample) {
       await updateDoc(doc(db, 'verification_requests', item.id), {
         status: 'rejected',
         rejectionReason: reason,
@@ -1720,7 +1716,7 @@ async function confirmRejection() {
         reviewedBy: item.reviewedBy
       })
     }
-    if (item.userId) {
+    if (item.userId && !item.sample) {
       await setDoc(doc(db, 'users', item.userId), {
         verificationStatus: 'rejected',
         verificationRejectionReason: reason,
@@ -1745,7 +1741,7 @@ async function confirmRejection() {
 }
 
 function formatDate(isoString) {
-  if (!isoString) return 'Recent'
+  if (!isoString) return 'Not provided'
   try {
     const d = new Date(isoString)
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -2012,9 +2008,9 @@ async function loadFirestoreData() {
     if (!verifSnap.empty) {
       const liveVerifs = []
       verifSnap.forEach(d => {
-        liveVerifs.push({ id: d.id, ...d.data() })
+        liveVerifs.push(reviewableRequest({ ...d.data(), id: d.id, sample: false }))
       })
-      verificationRequests.value = [...liveVerifs, ...verificationRequests.value.filter(v => v.id.startsWith('VR-'))]
+      verificationRequests.value = [...liveVerifs, ...verificationRequests.value.filter(v => v.sample)]
     }
   } catch (vErr) {
     console.warn('Live verification requests fetch notice:', vErr)
@@ -2046,6 +2042,35 @@ onMounted(() => {
   min-height: 100vh;
   background-color: #FAF8F5;
   color: #2A2421;
+}
+
+/* Stand-ins when a record has no picture */
+.avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #F2EDE9;
+  color: #5C4E4E;
+  font-weight: 700;
+}
+
+.doc-media-empty {
+  display: block;
+  padding: 24px 12px;
+  text-align: center;
+  color: #8C7E7E;
+  font-size: 0.85rem;
+}
+
+.sample-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 50px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 /* ══════════════════════════════════════════════════════════════

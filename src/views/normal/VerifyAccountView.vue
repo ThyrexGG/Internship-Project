@@ -1,7 +1,7 @@
 <template>
   <div class="verification-split-page">
     <!-- Consent / mode gate: nothing in the wizard is reachable until this is cleared -->
-    <div v-if="KYC_MODE === 'off' || !consentGiven" class="kyc-gate" role="dialog" aria-modal="true" aria-labelledby="kyc-gate-title">
+    <div v-if="KYC_MODE === 'off' || authState !== 'signedIn' || !consentGiven" class="kyc-gate" role="dialog" aria-modal="true" aria-labelledby="kyc-gate-title">
       <div class="kyc-gate-card">
         <template v-if="KYC_MODE === 'off'">
           <h2 id="kyc-gate-title">Identity verification is paused</h2>
@@ -11,6 +11,19 @@
           </p>
           <div class="kyc-gate-actions">
             <button type="button" class="kyc-gate-btn primary" @click="router.push('/home')">Back to home</button>
+          </div>
+        </template>
+
+        <template v-else-if="authState === 'checking'">
+          <h2 id="kyc-gate-title">Checking your sign-in…</h2>
+        </template>
+
+        <template v-else-if="authState === 'signedOut'">
+          <h2 id="kyc-gate-title">Sign in to verify your account</h2>
+          <p>A verification request belongs to an account, so please sign in first.</p>
+          <div class="kyc-gate-actions">
+            <button type="button" class="kyc-gate-btn" @click="goBack">Cancel</button>
+            <button type="button" class="kyc-gate-btn primary" @click="router.push('/login')">Sign in</button>
           </div>
         </template>
 
@@ -188,9 +201,17 @@
 
           <!-- Flow Steps (Loaded once models ready) -->
           <div v-else class="step-transition-wrapper">
+            <!-- Nothing is reported as sent unless it was saved -->
+            <div v-if="submitError" class="submit-error" role="alert">
+              <p>{{ submitError }}</p>
+              <button type="button" class="kyc-gate-btn primary" :disabled="isSubmitting" @click="submitRequest">
+                {{ isSubmitting ? 'Sending…' : 'Try again' }}
+              </button>
+            </div>
+
             <!-- Step 1: Profile Details & Hobbies -->
             <ProfileStep 
-              v-if="currentStep === 1" 
+              v-else-if="currentStep === 1" 
               @complete="handleProfileComplete" 
               @skip="handleProfileSkip" 
             />
@@ -216,7 +237,10 @@
 
             <!-- Step 5: Verification Success Confirmation -->
             <SuccessStep 
-              v-else-if="currentStep === 5" 
+              v-else-if="currentStep === 5"
+              :idRead="!!idParsedData?.idNumber"
+              :faceMatched="faceMatchResult?.matchMethod === 'biometric'"
+              :livenessPassed="livenessResult?.livenessPassed === true" 
             />
           </div>
         </div>
@@ -226,12 +250,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import * as faceapi from 'face-api.js'
 import { auth, db } from '../../firebase'
 import { onAuthStateChanged } from 'firebase/auth'
-import { collection, addDoc, doc, setDoc } from 'firebase/firestore'
+import { collection, addDoc, doc, setDoc, getDoc } from 'firebase/firestore'
 
 import ProfileStep from '../../components/verification/ProfileStep.vue'
 import IdUploadStep from '../../components/verification/IdUploadStep.vue'
@@ -239,6 +263,7 @@ import FaceMatchStep from '../../components/verification/FaceMatchStep.vue'
 import LivenessScanStep from '../../components/verification/LivenessScanStep.vue'
 import SuccessStep from '../../components/verification/SuccessStep.vue'
 import { KYC_MODE, buildConsentRecord } from '../../config/legal'
+import { buildVerificationRequest } from '../../services/verification'
 
 const router = useRouter()
 const isDevBuild = process.env.NODE_ENV !== 'production'
@@ -269,6 +294,12 @@ const idParsedData = ref(null)
 const faceMatchResult = ref(null)
 const livenessResult = ref(null)
 
+// 'checking' until Firebase says who is signed in
+const authState = ref('checking')
+const isSubmitting = ref(false)
+const submitError = ref('')
+let stopAuthWatch = null
+
 onMounted(async () => {
   document.body.style.overflow = 'initial'
   const appEl = document.getElementById('app')
@@ -277,11 +308,9 @@ onMounted(async () => {
     appEl.style.minHeight = '100vh'
   }
 
-  // Check auth
-  onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      console.warn("User not logged in, running in preview mode")
-    }
+  // Verification is only for signed-in accounts
+  stopAuthWatch = onAuthStateChanged(auth, (user) => {
+    authState.value = user ? 'signedIn' : 'signedOut'
   })
 
   try {
@@ -317,51 +346,62 @@ function handleFaceMatchComplete(payload) {
   currentStep.value = 4
 }
 
-async function handleLivenessComplete(payload) {
+function handleLivenessComplete(payload) {
   livenessResult.value = payload || null
-  try {
-    const uid = auth.currentUser?.uid || 'guest_' + Date.now()
-    const userName = auth.currentUser?.displayName || 'Resident Applicant'
-    const userEmail = auth.currentUser?.email || 'applicant@example.com'
+  submitRequest()
+}
 
-    const payload = {
-      userId: uid,
-      userName,
-      userEmail,
-      userAvatar: auth.currentUser?.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&q=80',
-      idType: 'National ID',
-      idNumber: idParsedData.value?.idNumber || null,
+async function submitRequest() {
+  if (isSubmitting.value) return
+  isSubmitting.value = true
+  submitError.value = ''
+  try {
+    const user = auth.currentUser
+    let profile = null
+    if (user) {
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid))
+        if (snap.exists()) profile = snap.data()
+      } catch (profileErr) {
+        console.warn('Profile name not available:', profileErr)
+      }
+    }
+
+    const request = buildVerificationRequest({
+      user,
+      profile,
+      idData: idParsedData.value,
+      face: faceMatchResult.value,
+      liveness: livenessResult.value,
       kycMode: KYC_MODE,
-      consent: consentRecord,
-      idPreviewUrl: idPreview.value || '/examples/id_good.png',
-      selfieUrl: '/examples/selfie_good.png',
-      faceMatchScore: faceMatchResult.value?.faceMatchScore ?? null,
-      matchMethod: faceMatchResult.value?.matchMethod ?? 'manual_override',
-      livenessPassed: livenessResult.value?.livenessPassed ?? false,
-      status: 'pending',
-      submittedAt: new Date().toISOString(),
-      nationality: idParsedData.value?.nationality || 'Cambodian',
-      sex: idParsedData.value?.sex || 'Female'
+      consent: consentRecord
+    })
+    if (!request) {
+      submitError.value = 'You are signed out, so nothing was sent. Sign in and try again.'
+      return
     }
 
     // 1. Record verification request in 'verification_requests'
-    const reqDoc = await addDoc(collection(db, "verification_requests"), payload)
+    const reqDoc = await addDoc(collection(db, 'verification_requests'), request)
 
     // 2. Set user document status to 'pending'
-    if (auth.currentUser) {
-      await setDoc(doc(db, "users", uid), {
+    try {
+      await setDoc(doc(db, 'users', user.uid), {
         verificationStatus: 'pending',
         verificationRequestId: reqDoc.id,
-        submittedAt: payload.submittedAt
+        submittedAt: request.submittedAt
       }, { merge: true })
+    } catch (statusErr) {
+      // The request is already in the review queue, so this does not undo the submission.
+      console.warn('Could not save the pending status:', statusErr)
     }
 
     // 3. Create system notification for admin
     try {
-      await addDoc(collection(db, "notifications"), {
+      await addDoc(collection(db, 'notifications'), {
         type: 'system',
         title: 'Identity Verification Submitted',
-        desc: `${userName} submitted identity documents for admin review.`,
+        desc: `${request.userName || 'A user'} submitted a verification request for admin review.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         group: 'Today',
         unread: true,
@@ -369,18 +409,29 @@ async function handleLivenessComplete(payload) {
         createdAt: new Date().toISOString()
       })
     } catch (nErr) {
-      console.warn("Notification notice:", nErr)
+      console.warn('Notification notice:', nErr)
     }
-  } catch (err) {
-    console.error("Error saving verification request:", err)
-  }
 
-  // The ID photo only ever lived in this browser tab. Drop it now that the check is finished.
+    discardIdPhoto()
+    currentStep.value = 5
+  } catch (err) {
+    console.error('Error saving verification request:', err)
+    submitError.value = 'Your request was not sent. Check your connection and try again.'
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+// The ID photo only ever lives in this browser tab.
+function discardIdPhoto() {
   if (idPreview.value && idPreview.value.startsWith('blob:')) URL.revokeObjectURL(idPreview.value)
   idPreview.value = null
-
-  currentStep.value = 5
 }
+
+onBeforeUnmount(() => {
+  if (stopAuthWatch) stopAuthWatch()
+  discardIdPhoto()
+})
 </script>
 
 <style scoped>
@@ -444,6 +495,16 @@ async function handleLivenessComplete(payload) {
   border-color: #5C4E4E;
   color: #ffffff;
   font-weight: bold;
+}
+
+.submit-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 16px;
+  text-align: center;
+  color: #991b1b;
 }
 
 /* Split Layout */

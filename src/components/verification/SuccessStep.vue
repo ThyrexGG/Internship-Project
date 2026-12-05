@@ -24,23 +24,13 @@
 
         <h3 class="details-title">Security &amp; Match Summary</h3>
         <div class="details-list">
-          <div class="detail-item">
-            <span class="icon">✓</span>
-            <span class="label">Document</span>
-            <span class="value success">Received</span>
-          </div>
-          <div class="detail-item">
-            <span class="icon">✓</span>
-            <span class="label">Face Check</span>
-            <span class="value success">Completed</span>
-          </div>
-          <div class="detail-item">
-            <span class="icon">✓</span>
-            <span class="label">Liveness Check</span>
-            <span class="value success">Completed</span>
+          <div v-for="check in checks" :key="check.label" class="detail-item">
+            <span class="icon">{{ check.ok ? '✓' : '•' }}</span>
+            <span class="label">{{ check.label }}</span>
+            <span class="value" :class="{ success: check.ok }">{{ check.ok ? check.done : 'For manual review' }}</span>
           </div>
         </div>
-        
+
         <div class="security-seal">
           <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -63,8 +53,22 @@
 </template>
 
 <script setup>
+/* global defineProps */
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 const router = useRouter()
+
+const props = defineProps({
+  idRead: Boolean,
+  faceMatched: Boolean,
+  livenessPassed: Boolean
+})
+
+const checks = computed(() => [
+  { label: 'ID number', ok: props.idRead, done: 'Received' },
+  { label: 'Face Check', ok: props.faceMatched, done: 'Matched' },
+  { label: 'Liveness Check', ok: props.livenessPassed, done: 'Passed' }
+])
 </script>
 
 <style scoped>

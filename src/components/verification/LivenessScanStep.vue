@@ -60,7 +60,7 @@
       :disabled="isCompleting"
       @click="handleCompleteAndGoToAccount"
     >
-      {{ isCompleting ? 'Finalizing Verification...' : 'Complete & Go to Account' }}
+      {{ isCompleting ? 'Sending…' : (livenessStage === 'done' ? 'Complete & Go to Account' : 'Skip and send for manual review') }}
     </button>
   </div>
 </template>
@@ -218,8 +218,9 @@ async function analyzeLiveness() {
 
 function handleCompleteAndGoToAccount() {
   isCompleting.value = true
+  const livenessPassed = livenessStage.value === 'done'
   stopCamera()
-  emit('complete', { livenessPassed: true })
+  emit('complete', { livenessPassed })
 }
 </script>
 

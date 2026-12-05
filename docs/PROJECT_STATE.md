@@ -533,17 +533,16 @@ interface VerificationRequestDocument {
   userEmail: string;                 // Applicant email
   userAvatar?: string;               // Existing avatar URL
   idType: 'National ID' | 'Passport' | 'Driver License';
-  idNumber: string;                  // Document identification number
-  idPreviewUrl: string;              // Cropped document image URL
-  selfieUrl: string;                 // Live webcam selfie image URL
-  faceMatchScore: number;            // AI similarity percentage (e.g. 98.4)
-  livenessPassed: boolean;           // Anti-spoofing challenge flag
+  idNumber: string | null;           // Document identification number (fixed demo number in test mode)
+  idPreviewUrl: null;                // The ID photo is never uploaded or stored
+  selfieUrl: null;                   // The selfie is never uploaded or stored
+  faceMatchScore: number | null;     // Similarity percentage; null = manual review
+  livenessPassed: boolean;           // true only when the head turns were detected
+  checksVersion: number;             // 2+ means livenessPassed can be relied on
   status: 'pending' | 'approved' | 'rejected';
   rejectionReason?: string;          // Admin feedback if rejected
   reviewedAt?: string | null;        // Timestamp when audited by admin
   reviewedBy?: string | null;        // Admin UID or identifier
-  nationality: string;               // e.g. "Cambodian"
-  sex: 'Male' | 'Female' | 'Other';
   submittedAt: string;               // ISO submission timestamp
 }
 ```

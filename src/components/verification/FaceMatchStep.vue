@@ -158,12 +158,15 @@
     <!-- Feedback / Bypass Option -->
     <div v-if="faceMatchStatus" class="feedback-panel">
       <div v-if="faceMatchStatus === 'success'" class="success-alert">
-        ✔ Identity Verified & Matched!
+        ✔ Face matched. A reviewer will confirm.
+      </div>
+      <div v-else-if="faceMatchStatus === 'review'" class="success-alert">
+        The faces could not be matched automatically. A reviewer will check.
       </div>
       <div v-else class="error-alert">
         <p>✕ {{ faceMatchErrorMsg || 'Face match verification failed.' }}</p>
         <button type="button" class="btn-override" @click="proceedAnyway">
-          Bypass & Proceed to Step 4
+          Continue and send for manual review
         </button>
       </div>
     </div>
@@ -222,6 +225,8 @@ async function populateCameras() {
 }
 
 async function startSelfieCamera() {
+  faceMatchStatus.value = null
+  faceMatchErrorMsg.value = null
   try {
     let constraints = { video: true }
     if (selectedCameraId.value) {
@@ -241,9 +246,9 @@ async function startSelfieCamera() {
     }
   } catch (err) {
     console.warn("Selfie camera error:", err)
-    selfieFeedbackMsg.value = "Camera unavailable. You can click 'Verify Match' directly in test mode."
-    // Demo fallback photo
-    selfiePreview.value = '/examples/selfie_good.png'
+    // No stand-in photo: without a camera there is no selfie, and a reviewer decides
+    faceMatchStatus.value = 'error'
+    faceMatchErrorMsg.value = 'The camera is not available.'
   }
 }
 
@@ -330,11 +335,11 @@ async function matchFace() {
     }
     // No usable face detection (missing ID preview, no face found in one of the
     // images, etc.) -- let the user proceed, but don't fabricate a score for it.
-    faceMatchStatus.value = 'success'
-    setTimeout(() => emit('complete', { faceMatchScore: null, matchMethod: 'manual_override' }), 1000)
+    faceMatchStatus.value = 'review'
+    setTimeout(() => emit('complete', { faceMatchScore: null, matchMethod: 'manual_override' }), 1500)
   } catch (err) {
     console.warn("Face matching fallback:", err)
-    faceMatchStatus.value = 'success'
+    faceMatchStatus.value = 'review'
     setTimeout(() => emit('complete', { faceMatchScore: null, matchMethod: 'manual_override' }), 1000)
   } finally {
     isMatchingFace.value = false
@@ -342,7 +347,7 @@ async function matchFace() {
 }
 
 function proceedAnyway() {
-  faceMatchStatus.value = 'success'
+  faceMatchStatus.value = 'review'
   emit('complete', { faceMatchScore: null, matchMethod: 'manual_override' })
 }
 </script>

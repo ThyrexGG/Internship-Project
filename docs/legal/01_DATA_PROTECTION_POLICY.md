@@ -55,7 +55,7 @@ As far as the team could establish (desk knowledge, **no lawyer consulted, not r
 | Gender, university, job, hobbies | `users/{uid}.profile` | Any signed-in user | Medium | Needed for roommate matching |
 | Phone, date of birth | `users/{uid}/private/details` *(2026-11-20)* | Owner + admin only (rules **not yet deployed**) | **High** | Moved out of the public profile. Accounts created before this change keep a copy on the public profile until that user saves their profile once, which removes it. Test data can also be cleaned by hand in the console. |
 | Profile photo | Storage `users/{uid}/*` | **Public** | Medium | |
-| Verification request: name, email, ID type/number, face-match score, liveness flag, nationality, sex, consent, kycMode | `verification_requests` | Owner + admin | **High** | ID number is `null`/demo in `test` mode |
+| Verification request: name, email, ID type/number, face-match score, liveness flag, consent, kycMode | `verification_requests` | Owner + admin | **High** | ID number is `null`/demo in `test` mode |
 | ID image | Held in browser memory as a `blob:` URL; **not uploaded**. In `live` mode only, base64 is sent to Google Cloud Vision. | — | **Very high** | The stored `idPreviewUrl` is a session-local blob URL, so reviewers cannot actually see it. This build cannot do real review. |
 | Selfie | Not stored. `selfieUrl` is a fixed demo image path. Face comparison runs in the browser. | — | Very high (if stored) | |
 | Rental application: name, email, income, occupants, message, declarations | `rental_applications` | Applicant, landlord, admin | High | ID / income files are chosen in the form but **never uploaded** |
