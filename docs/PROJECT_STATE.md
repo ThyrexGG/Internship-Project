@@ -845,11 +845,21 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
+### 9.4 Testing without touching real data
+Set `VUE_APP_USE_EMULATORS=on` (development builds only) with a `demo-` project id, and run the Firebase
+emulators for auth (9099), Firestore (8085) and Storage (9199). Java 21 is needed. The app then reads and
+writes nothing in the real project, and `firestore.rules` can be checked before deploying.
+
 ---
 
 ## 10. Known Technical Limitations, Edge Cases & Roadmap
 
 ### 10.1 Current Status & Fallbacks
+- **2026-12-06:** made-up content and controls that did nothing were removed across the site; sample data now
+  shows only with `VUE_APP_DEMO_DATA=on` (sample listings are always shown and labelled). Sign-up, publishing,
+  applying, accepting, verification, listing checks, chat, feed, friends, 360° upload and deleting were run
+  against the local emulators. Not tested: a real camera or phone, Google sign-in, email delivery, and the
+  live database. **The feed like/comment rule needs `firestore.rules` deployed.**
 1. **Google Maps Integration:**
    - *Status:* Works out-of-the-box without requiring an API key via the built-in **Interactive Vector Map Canvas**.
    - *Enhancement:* When a production Google Maps API key with Geocoding and Places API is injected into `index.html`, the system automatically activates Google Maps rendering.
