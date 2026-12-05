@@ -316,7 +316,7 @@
                     <span v-if="post.location" class="feed-author-location">📍 {{ post.location }}</span>
                   </div>
                 </div>
-                <button v-if="post.author === currentUser.name" class="feed-delete-btn" @click="deletePost(post.id)" aria-label="Delete post" type="button">
+                <button v-if="post.id.startsWith('demo-') || post.authorId === myUid" class="feed-delete-btn" @click="deletePost(post.id)" aria-label="Delete post" type="button">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e02424" stroke-width="2">
                     <polyline points="3 6 5 6 21 6"/>
                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
@@ -1437,8 +1437,9 @@ import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import RentalDashboard from '../../components/RentalDashboard.vue'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
 import { mergeListings, withinPrice } from '../../services/listingLookup'
+import { DEMO_DATA } from '../../config/demo'
 import { auth, db, storage } from '../../firebase'
-import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter, deleteField } from 'firebase/firestore'
+import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter, deleteField, arrayUnion, arrayRemove } from 'firebase/firestore'
 import { checkAge, MIN_AGE } from '../../config/legal'
 import { onAuthStateChanged } from 'firebase/auth'
 import { ref as storageRef, uploadBytes, getDownloadURL, uploadString } from 'firebase/storage'
@@ -2017,10 +2018,11 @@ async function fetchUserProfile(user) {
 }
 
 onMounted(async () => {
+  await auth.authStateReady() // so each visitor sees their own likes
   const postsQuery = query(collection(db, 'feed_posts'), orderBy('timestamp', 'desc'));
   postsUnsubscribe = onSnapshot(postsQuery, 
     (snapshot) => {
-      const newPosts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const newPosts = snapshot.docs.map(doc => withMyLike({ id: doc.id, ...doc.data() }));
       const mappedNewPosts = newPosts.map(p => {
         const existing = feedPosts.value.find(e => e.id === p.id)
         if (existing) {
@@ -2030,13 +2032,13 @@ onMounted(async () => {
       });
       
       const currentDemoPosts = feedPosts.value.filter(p => typeof p.id === 'string' && p.id.startsWith('demo-'));
-      const demoPostsToKeep = currentDemoPosts.length > 0 ? currentDemoPosts : demoFeedPosts;
+      const demoPostsToKeep = !DEMO_DATA ? [] : (currentDemoPosts.length > 0 ? currentDemoPosts : demoFeedPosts);
       
       feedPosts.value = [...mappedNewPosts, ...demoPostsToKeep];
     },
     (error) => {
-      console.warn("Firestore posts listener failed, using demo posts:", error);
-      feedPosts.value = [...demoFeedPosts];
+      console.warn("Could not load the posts:", error);
+      feedPosts.value = DEMO_DATA ? [...demoFeedPosts] : [];
     }
   );
 
@@ -2230,7 +2232,15 @@ const demoFeedPosts = [
   },
 ]
 
-const feedPosts = ref([...demoFeedPosts])
+// Made-up posts are demo-only (see src/config/demo.js)
+const myUid = computed(() => userProfile.value && auth.currentUser?.uid)
+const feedPosts = ref(DEMO_DATA ? [...demoFeedPosts] : [])
+
+// Likes are a list of who liked, so each person sees only their own heart
+const withMyLike = post => {
+  const likedBy = post.likedBy || []
+  return { ...post, likes: likedBy.length, likedByMe: likedBy.includes(auth.currentUser?.uid) }
+}
 
 // --- Discover People State ---
 const showMobileDiscover = ref(false)
@@ -2331,6 +2341,10 @@ const createPost = async () => {
   if (!newPostText.value.trim() && !newPostImage.value) return
   if (isPosting.value) return
   
+  if (!auth.currentUser) {
+    showHomeToast("Please sign in to post.", "error")
+    return
+  }
   isPosting.value = true
   try {
     let finalImageUrl = null
@@ -2341,15 +2355,15 @@ const createPost = async () => {
     }
 
     const newPost = {
+      authorId: auth.currentUser.uid, // required by firestore.rules
       author: currentUser.value.name,
       avatar: currentUser.value.avatar,
       text: newPostText.value.trim(),
       image: finalImageUrl,
-      imageAlt: finalImageUrl ? 'Attached Photo' : undefined,
+      imageAlt: finalImageUrl ? 'Attached Photo' : null,
       caption: newPostCaption.value.trim(),
       location: newPostLocation.value.trim(),
-      likes: 0,
-      likedByMe: false,
+      likedBy: [],
       commentsList: [],
       timestamp: serverTimestamp()
     }
@@ -2386,29 +2400,24 @@ const deletePost = async (postId) => {
 }
 
 const toggleLike = async (post) => {
-  let newLikes = post.likes
-  let newLikedByMe = post.likedByMe
-  
-  if (post.likedByMe) {
-    newLikes = Math.max(0, post.likes - 1)
-    newLikedByMe = false
-  } else {
-    newLikes++
-    newLikedByMe = true
+  const isDemo = typeof post.id === 'string' && post.id.startsWith('demo-')
+  const uid = auth.currentUser?.uid
+  if (!isDemo && !uid) {
+    showHomeToast("Please sign in to like a post.", "error")
+    return
   }
-  
-  post.likes = newLikes
-  post.likedByMe = newLikedByMe
-  
-  if (typeof post.id === 'string' && post.id.startsWith('demo-')) return;
-  
+  const liking = !post.likedByMe
+  post.likedByMe = liking
+  post.likes = Math.max(0, (post.likes || 0) + (liking ? 1 : -1))
+  if (isDemo) return
+
   try {
-    await updateDoc(doc(db, 'feed_posts', post.id), {
-      likes: newLikes,
-      likedByMe: newLikedByMe
-    })
+    await updateDoc(doc(db, 'feed_posts', post.id), { likedBy: liking ? arrayUnion(uid) : arrayRemove(uid) })
   } catch (err) {
-    console.error("Error toggling like:", err)
+    console.warn("Error toggling like:", err)
+    post.likedByMe = !liking
+    post.likes = Math.max(0, post.likes + (liking ? -1 : 1))
+    showHomeToast("Your like was not saved.", "error")
   }
 }
 
@@ -2417,27 +2426,33 @@ const toggleComments = (post) => {
 }
 
 const submitComment = async (post) => {
-  if (!post.newCommentText || !post.newCommentText.trim()) return
-  const newComment = {
-    author: currentUser.value.name,
-    avatar: currentUser.value.avatar,
-    text: post.newCommentText.trim()
-  }
-  
-  const updatedComments = [...(post.commentsList || []), newComment]
-  post.newCommentText = ''
-  
-  if (typeof post.id === 'string' && post.id.startsWith('demo-')) {
-    post.commentsList = updatedComments
+  const text = (post.newCommentText || '').trim()
+  if (!text) return
+  const isDemo = typeof post.id === 'string' && post.id.startsWith('demo-')
+  if (!isDemo && !auth.currentUser) {
+    showHomeToast("Please sign in to comment.", "error")
     return
   }
-  
+  const newComment = {
+    authorId: auth.currentUser?.uid || null,
+    author: currentUser.value.name,
+    avatar: currentUser.value.avatar,
+    text,
+    createdAt: new Date().toISOString()
+  }
+  post.newCommentText = ''
+
+  if (isDemo) {
+    post.commentsList = [...(post.commentsList || []), newComment]
+    return
+  }
+
   try {
-    await updateDoc(doc(db, 'feed_posts', post.id), {
-      commentsList: updatedComments
-    })
+    await updateDoc(doc(db, 'feed_posts', post.id), { commentsList: arrayUnion(newComment) })
   } catch (err) {
-    console.error("Error submitting comment:", err)
+    console.warn("Error submitting comment:", err)
+    post.newCommentText = text
+    showHomeToast("Your comment was not saved.", "error")
   }
 }
 

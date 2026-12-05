@@ -270,11 +270,33 @@ service cloud.firestore {
     // ==========================================
     // Feed Posts & Roommate Requests
     // ==========================================
+    // - Anyone signed in may add or remove their OWN like, and add one comment at a time
     match /feed_posts/{postId} {
+      function onlyMyLike() {
+        let before = resource.data.get('likedBy', []).toSet();
+        let after = request.resource.data.get('likedBy', []).toSet();
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy']) &&
+          after.difference(before).hasOnly([request.auth.uid]) &&
+          before.difference(after).hasOnly([request.auth.uid]);
+      }
+      function oneNewComment() {
+        let before = resource.data.get('commentsList', []);
+        let after = request.resource.data.commentsList;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentsList']) &&
+          after.size() == before.size() + 1 &&
+          after.hasAll(before) &&
+          after[after.size() - 1].authorId == request.auth.uid;
+      }
       allow read: if true;
       allow create: if isAuthenticated() &&
         request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (
+      allow update: if isAuthenticated() && (
+        resource.data.authorId == request.auth.uid ||
+        isAdmin() ||
+        onlyMyLike() ||
+        oneNewComment()
+      );
+      allow delete: if isAuthenticated() && (
         resource.data.authorId == request.auth.uid ||
         isAdmin()
       );
