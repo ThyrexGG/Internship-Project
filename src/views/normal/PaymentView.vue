@@ -13,65 +13,23 @@
               <path d="M19 12H5M12 19l-7-7 7-7"/>
             </svg>
           </button>
-          <span class="plan-label">Your plan</span>
+          <span class="plan-label">Rent payment (demo)</span>
         </div>
 
         <div class="hero-content">
-          <h1 class="plan-price">${{ planPrice.toFixed(2) }}/person</h1>
-          <p class="plan-sub">
-            We will bill you ${{ monthlyRate.toFixed(2) }} monthly + taxes, unless you cancel it.
-          </p>
+          <h1 class="plan-price">${{ total.toFixed(2) }}</h1>
+          <p class="plan-sub">One month of rent. This is a demonstration: nothing is charged.</p>
 
-          <!-- Translucent Plan Card -->
           <div class="glass-plan-card">
             <div class="card-header-row">
-              <span class="plan-name">{{ planName }}</span>
-              <span class="plan-rate">${{ monthlyRate.toFixed(2) }}</span>
+              <span class="plan-name">{{ propertyTitle }}</span>
+              <span class="plan-rate">${{ total.toFixed(2) }}</span>
             </div>
-            <p class="plan-terms">
-              Payments cannot be cancelled after 30 days.
-            </p>
-
-            <!-- Promo Code Action -->
-            <div class="promo-section">
-              <button 
-                v-if="!showPromoInput && !discountApplied" 
-                class="add-promo-pill" 
-                type="button" 
-                @click="showPromoInput = true"
-              >
-                Add Promo Code
-              </button>
-              <div v-else-if="showPromoInput && !discountApplied" class="promo-input-row">
-                <input 
-                  type="text" 
-                  v-model="promoInput" 
-                  placeholder="Enter code (e.g. SWEET10)" 
-                  class="promo-field"
-                  @keyup.enter="applyPromo"
-                />
-                <button type="button" class="promo-apply-btn" @click="applyPromo">Apply</button>
-              </div>
-              <div v-else class="promo-success-pill">
-                <span>Promo code applied (-${{ discount.toFixed(2) }})</span>
-                <button type="button" class="promo-close" @click="removePromo">✕</button>
-              </div>
-            </div>
-
+            <p class="plan-terms">Deposit and utilities are not included.</p>
             <div class="glass-divider"></div>
-
-            <!-- Price Breakdown -->
             <div class="breakdown-list">
-              <div class="breakdown-row">
-                <span class="bd-label">Subtotal:</span>
-                <span class="bd-val">${{ subtotal.toFixed(2) }}</span>
-              </div>
-              <div class="breakdown-row">
-                <span class="bd-label">Tax:</span>
-                <span class="bd-val">${{ tax.toFixed(2) }}</span>
-              </div>
               <div class="breakdown-row total-row">
-                <span class="bd-label">Total due today</span>
+                <span class="bd-label">Total (demo)</span>
                 <span class="bd-val">${{ total.toFixed(2) }}</span>
               </div>
             </div>
@@ -84,10 +42,10 @@
         <div class="form-inner">
           <!-- Billing frequency -->
           <div class="section-block">
-            <h2 class="form-title">Billing frequency</h2>
+            <h2 class="form-title">Amount</h2>
             <div class="frequency-card">
-              <div class="freq-sub">Pay monthly</div>
-              <div class="freq-amount">${{ total.toFixed(2) }} / month</div>
+              <div class="freq-sub">First month's rent</div>
+              <div class="freq-amount">${{ total.toFixed(2) }}</div>
             </div>
           </div>
 
@@ -328,7 +286,7 @@
             </div>
             <div class="meta-item">
               <span class="meta-label">Bill to</span>
-              <span class="meta-val">Homesweet</span>
+              <span class="meta-val">Demonstration</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">Payment Type</span>
@@ -354,7 +312,7 @@
             <div class="box-inner-divider"></div>
 
             <div class="room-amount-row">
-              <span class="box-amount-lbl">Amount Paid</span>
+              <span class="box-amount-lbl">Amount (no money moved)</span>
               <span class="box-amount-val">${{ total.toFixed(2) }}</span>
             </div>
           </div>
@@ -385,6 +343,7 @@ import { useRouter, useRoute } from 'vue-router'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
 import { notifyUser } from '../../services/notifications'
+import { accountName } from '../../services/session'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
 
@@ -401,40 +360,11 @@ const isProcessing = ref(false)
 const { property: currentProperty, status: listingStatus, reload } = useListing(route.params.id || '1')
 const payError = ref('')
 
-const propertyTitle = computed(() => {
-  if (currentProperty.value && currentProperty.value.id !== 1) {
-    return `${currentProperty.value.name} Premium`
-  }
-  return 'Skystar Condo Premium'
-})
+const propertyTitle = computed(() => currentProperty.value?.name || '')
+const roomFullName = propertyTitle
 
-const roomFullName = computed(() => {
-  if (currentProperty.value && currentProperty.value.id !== 1) {
-    return `${currentProperty.value.name} Premium N.101A`
-  }
-  return 'Skystar Condo Premium N.101A'
-})
-
-// Pricing specs matching mockup ($450.00/person, $37.50 monthly + $3.75 tax = $41.25)
-const planName = ref('Standard Pro')
-const planPrice = ref(450.00)
-const monthlyRate = ref(37.50)
-const discount = ref(0.00)
-const discountApplied = ref(false)
-const promoInput = ref('')
-const showPromoInput = ref(false)
-
-const subtotal = computed(() => {
-  return Math.max(0, monthlyRate.value - discount.value)
-})
-
-const tax = computed(() => {
-  return parseFloat((subtotal.value * 0.1).toFixed(2))
-})
-
-const total = computed(() => {
-  return parseFloat((subtotal.value + tax.value).toFixed(2))
-})
+// One month of the listing's own rent. HomeSweet adds no fee or tax.
+const total = computed(() => Number(currentProperty.value?.price) || 0)
 
 // Form inputs
 const selectedMethod = ref('mastercard')
@@ -448,9 +378,9 @@ const city = ref('')
 const state = ref('')
 const country = ref('')
 
-// Receipt metadata
-const receiptDate = ref('22/04/2026')
-const orderNumber = ref('011-22042026')
+// Receipt details are created when the demo payment is recorded
+const receiptDate = ref('')
+const orderNumber = ref('')
 
 const paymentTypeDisplay = computed(() => {
   if (selectedMethod.value === 'mastercard') return 'Debit Card'
@@ -476,20 +406,6 @@ function formatExpiry(e) {
   }
 }
 
-// Promo logic
-function applyPromo() {
-  if (!promoInput.value) return
-  discount.value = 5.00
-  discountApplied.value = true
-  showPromoInput.value = false
-}
-
-function removePromo() {
-  discount.value = 0.00
-  discountApplied.value = false
-  promoInput.value = ''
-}
-
 // Navigation & Actions
 function handleBack() {
   if (window.history.length > 1) {
@@ -511,24 +427,21 @@ async function handlePayNow() {
     return
   }
   isProcessing.value = true
+  const now = new Date()
+  receiptDate.value = now.toLocaleDateString('en-GB')
+  orderNumber.value = `DEMO-${now.getTime().toString(36).toUpperCase()}`
   const landlordId = currentProperty.value.ownerId || currentProperty.value.userId || null
 
   const paymentRecord = {
     userId: auth.currentUser.uid,
     landlordId,
     demo: true,
-    userName: cardName.value || auth.currentUser?.displayName || 'Resident User',
-    userEmail: auth.currentUser?.email || 'resident@example.com',
+    userName: (await accountName()) || 'Name not provided',
+    userEmail: auth.currentUser.email || '',
     propertyId: currentProperty.value.id,
     propertyName: propertyTitle.value,
-    planName: planName.value,
     amount: total.value,
     method: selectedMethod.value,
-    billingAddress: {
-      address1: address1.value,
-      city: city.value,
-      country: country.value
-    },
     status: 'succeeded',
     orderNumber: orderNumber.value,
     receiptDate: receiptDate.value,

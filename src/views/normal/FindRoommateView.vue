@@ -230,6 +230,7 @@ import GlobalFooter from '../../components/GlobalFooter.vue'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
 import { notifyUser } from '../../services/notifications'
+import { accountName } from '../../services/session'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
 
@@ -285,7 +286,8 @@ const handleSubmit = async () => {
   
   try {
     const monthlySharePrice = Math.round(property.value.price / 2)
-    const applicantName = `${form.firstName || 'Resident'} ${form.lastName || 'Applicant'}`.trim()
+    const typedName = `${form.firstName} ${form.lastName}`.trim()
+    const applicantName = typedName || (await accountName()) || 'Name not provided'
 
     const landlordId = property.value.ownerId || property.value.userId || null
 

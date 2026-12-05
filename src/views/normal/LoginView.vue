@@ -370,7 +370,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { auth, db } from '../../firebase'
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo, signOut, sendPasswordResetEmail } from 'firebase/auth'
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo, signOut, sendPasswordResetEmail, updateProfile } from 'firebase/auth'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
 import { buildConsentRecord, checkAge, MIN_AGE } from '../../config/legal'
 import PrivacyHighlights from '../../components/PrivacyHighlights.vue'
@@ -477,6 +477,13 @@ async function handleSubmit() {
       const userCredential = await createUserWithEmailAndPassword(auth, email.value, password.value)
       const user = userCredential.user
       
+      // Keep the name on the account too, so messages and applications can show it
+      try {
+        await updateProfile(user, { displayName: `${firstName.value.trim()} ${lastName.value.trim()}` })
+      } catch (nameErr) {
+        console.warn('Could not set the account name:', nameErr)
+      }
+
       // 2. Save full name and role to Firestore database
       try {
         await setDoc(doc(db, "users", user.uid), {

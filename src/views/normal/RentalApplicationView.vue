@@ -327,18 +327,19 @@
         <div class="card cost-card">
           <p class="cost-title">Estimated Costs</p>
           <div class="cost-row">
-            <span class="cost-label"><strong>Total</strong></span>
-            <span class="cost-val"><strong>${{ property.price }}.00</strong></span>
+            <span class="cost-label"><strong>Monthly rent</strong></span>
+            <span class="cost-val"><strong>${{ property.price }}</strong></span>
           </div>
           <div class="cost-row sub">
-            <span class="cost-label">Tax (10%)</span>
-            <span class="cost-val">${{ tax }}</span>
+            <span class="cost-label">Security deposit</span>
+            <span class="cost-val">{{ costs.deposit === null ? NOT_PROVIDED : '$' + costs.deposit }}</span>
           </div>
           <div class="divider"></div>
           <div class="cost-row grand">
-            <span class="cost-label">Grand Total</span>
-            <span class="cost-val">${{ grandTotal }}.00</span>
+            <span class="cost-label">Known costs at signing</span>
+            <span class="cost-val">${{ costs.total }}</span>
           </div>
+          <p class="cost-note">{{ costs.note }}</p>
         </div>
 
         <p v-if="submitError" class="submit-error" role="alert">{{ submitError }}</p>
@@ -385,8 +386,8 @@
             <span class="cs-val">{{ form.leaseDuration }} months</span>
           </div>
           <div class="confirm-summary-row">
-            <span class="cs-label">Grand Total</span>
-            <span class="cs-val">${{ grandTotal }}.00</span>
+            <span class="cs-label">Known costs at signing</span>
+            <span class="cs-val">${{ costs.total }}</span>
           </div>
         </div>
 
@@ -431,6 +432,8 @@ import { useRoute, useRouter } from 'vue-router'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
 import { notifyUser } from '../../services/notifications'
+import { priceBreakdown, NOT_PROVIDED } from '../../services/pricing'
+import { accountName } from '../../services/session'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
 
@@ -463,8 +466,7 @@ const form = ref({
   decl3: false,
 })
 
-const tax = computed(() => Math.round(property.value.price * 0.1))
-const grandTotal = computed(() => property.value.price + tax.value)
+const costs = computed(() => priceBreakdown(property.value))
 
 const canProceedStep2 = computed(() => form.value.decl1 && form.value.decl2 && form.value.decl3)
 
@@ -500,7 +502,7 @@ const submitApplication = async () => {
       applicantId: auth.currentUser.uid,
       landlordId: property.value.ownerId || property.value.userId || null,
       tenantId: auth.currentUser.uid,
-      tenantName: auth.currentUser.displayName || 'Resident Applicant',
+      tenantName: (await accountName()) || 'Name not provided',
       tenantEmail: auth.currentUser.email || '',
       leaseDuration: form.value.leaseDuration,
       occupants: form.value.occupants,
@@ -514,8 +516,8 @@ const submitApplication = async () => {
         decl2: form.value.decl2,
         decl3: form.value.decl3
       },
-      tax: tax.value,
-      grandTotal: grandTotal.value,
+      deposit: costs.value.deposit,
+      grandTotal: costs.value.total,
       status: 'pending',
       createdAt: new Date().toISOString()
     }
@@ -531,7 +533,7 @@ const submitApplication = async () => {
         title: 'New Booking Request',
         desc: `${applicationRecord.tenantName} has requested to book ${property.value.name}.`,
         roomName: property.value.name,
-        amount: `$${grandTotal.value}`,
+        amount: `$${costs.value.total}`,
         applicationId: docRef.id,
         propertyId: property.value.id
       })
@@ -565,6 +567,7 @@ const handleBack = () => {
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; }
+.cost-note { margin-top: 8px; font-size: 0.75rem; color: #6B5D5D; }
 
 .app-page {
   font-family: 'DM Sans', sans-serif;
