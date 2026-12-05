@@ -755,8 +755,8 @@
                   </svg>
                 </div>
                 <div class="verification-banner-text">
-                  <strong>Verification Required</strong>
-                  <p>Verify your identity to unlock all premium features and secure your account.</p>
+                  <strong>Not verified</strong>
+                  <p>Identity verification is optional for now. It is a test that uses a demo ID.</p>
                 </div>
                 <button class="verification-banner-btn">Verify Now</button>
               </div>
@@ -782,7 +782,6 @@
                     <button class="btn-outline" @click="cancelProfileChanges">Cancel</button>
                   </template>
                 </div>
-                <p class="profile-note">Please note that you can only change your profile once a week</p>
               </div>
 
               <h2 class="sub-title">Personal Details</h2>

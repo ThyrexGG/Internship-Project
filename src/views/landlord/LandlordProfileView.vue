@@ -60,7 +60,7 @@
                 </svg>
               </span>
             </div>
-            <p class="landlord-tagline">{{ identityConfirmed ? 'Identity confirmed by HomeSweet' : 'Identity not yet confirmed by HomeSweet' }}</p>
+            <p class="landlord-tagline">{{ identityConfirmed ? 'Identity confirmed' : 'Not yet confirmed' }}</p>
           </div>
         </div>
 
