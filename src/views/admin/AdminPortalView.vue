@@ -780,7 +780,7 @@
                     <td>
                       <div class="match-cell">
                         <span class="match-pill" :class="item.faceMatchScore >= 80 ? 'match-high' : 'match-low'">
-                          {{ item.faceMatchScore ? `${item.faceMatchScore}% Match` : '98.5% Match' }}
+                          {{ item.faceMatchScore != null ? `${item.faceMatchScore}% Match` : 'Not scored' }}
                         </span>
                         <span class="liveness-badge" :class="item.livenessPassed ? 'passed' : 'warning'">
                           {{ item.livenessPassed ? '✓ Liveness' : '⚠ Liveness' }}
@@ -1961,10 +1961,9 @@ function submitNewProperty() {
     beds: parseInt(newPropertyData.value.beds) || 2,
     baths: parseInt(newPropertyData.value.baths) || 2,
     sqft: 120,
-    match: 95,
     liked: false,
     activeSlide: 0,
-    rating: 4.8,
+    rating: 0,
     period: 'Long-term',
     amenities: ['wifi', 'ac', 'kitchen', 'parking'],
     images: [

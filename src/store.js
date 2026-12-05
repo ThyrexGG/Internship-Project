@@ -4,7 +4,7 @@ export const properties = ref([
   {
     id: 1, name: 'Skystar Condo', price: 200, type: 'condo',
     location: 'Chroy Chongva, Phnom Penh', lat: 11.5900, lng: 104.9300,
-    beds: 2, baths: 4, sqft: 180, match: 99,
+    beds: 2, baths: 4, sqft: 180,
     liked: false, activeSlide: 0,
     rating: 4.9, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'ac', 'pool', 'parking'],
@@ -19,7 +19,7 @@ export const properties = ref([
   {
     id: 2, name: 'Aurafa Condo', price: 120, type: 'condo',
     location: 'Chroy Chongva, Phnom Penh', lat: 11.5950, lng: 104.9350,
-    beds: 1, baths: 2, sqft: 100, match: 97,
+    beds: 1, baths: 2, sqft: 100,
     liked: false, activeSlide: 0,
     rating: 4.7, period: 'Short-term',
     amenities: ['wifi', 'ac', 'washer'],
@@ -32,7 +32,7 @@ export const properties = ref([
   {
     id: 3, name: 'High Dafa', price: 230, type: 'apartment',
     location: 'Chroy Chongva, Phnom Penh', lat: 11.5850, lng: 104.9250,
-    beds: 3, baths: 2, sqft: 200, match: 95,
+    beds: 3, baths: 2, sqft: 200,
     liked: false, activeSlide: 0,
     rating: 4.5, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'washer', 'ac', 'parking'],
@@ -45,7 +45,7 @@ export const properties = ref([
   {
     id: 4, name: 'Phnom Star', price: 175, type: 'apartment',
     location: 'BKK1, Phnom Penh', lat: 11.5500, lng: 104.9250,
-    beds: 2, baths: 2, sqft: 130, match: 94,
+    beds: 2, baths: 2, sqft: 130,
     liked: false, activeSlide: 0,
     rating: 4.6, period: 'Short-term',
     amenities: ['wifi', 'ac', 'washer', 'parking'],
@@ -58,7 +58,7 @@ export const properties = ref([
   {
     id: 5, name: 'Mekong View', price: 310, type: 'house',
     location: 'Tonle Bassac, Phnom Penh', lat: 11.5450, lng: 104.9350,
-    beds: 3, baths: 3, sqft: 250, match: 92,
+    beds: 3, baths: 3, sqft: 250,
     liked: false, activeSlide: 0,
     rating: 4.8, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'washer', 'ac', 'parking', 'pool'],
@@ -72,7 +72,7 @@ export const properties = ref([
   {
     id: 6, name: 'Lotus Residence', price: 145, type: 'house',
     location: 'Sen Sok, Phnom Penh', lat: 11.5750, lng: 104.8850,
-    beds: 1, baths: 1, sqft: 85, match: 91,
+    beds: 1, baths: 1, sqft: 85,
     liked: false, activeSlide: 0,
     rating: 4.2, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'ac', 'parking'],
@@ -85,7 +85,7 @@ export const properties = ref([
   {
     id: 7, name: 'Diamond Tower', price: 400, type: 'condo',
     location: 'Daun Penh, Phnom Penh', lat: 11.5650, lng: 104.9250,
-    beds: 4, baths: 3, sqft: 320, match: 90,
+    beds: 4, baths: 3, sqft: 320,
     liked: false, activeSlide: 0,
     rating: 4.9, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'washer', 'ac', 'parking', 'pool'],
@@ -99,7 +99,7 @@ export const properties = ref([
   {
     id: 8, name: 'Green Park Suite', price: 190, type: 'apartment',
     location: 'Toul Kork, Phnom Penh', lat: 11.5700, lng: 104.9000,
-    beds: 2, baths: 2, sqft: 155, match: 89,
+    beds: 2, baths: 2, sqft: 155,
     liked: false, activeSlide: 0,
     rating: 4.4, period: 'Short-term',
     amenities: ['wifi', 'ac', 'washer', 'parking'],
@@ -112,7 +112,7 @@ export const properties = ref([
   {
     id: 9, name: 'Royal Terrace', price: 265, type: 'house',
     location: 'Chamkarmon, Phnom Penh', lat: 11.5400, lng: 104.9200,
-    beds: 3, baths: 2, sqft: 210, match: 88,
+    beds: 3, baths: 2, sqft: 210,
     liked: false, activeSlide: 0,
     rating: 4.7, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'washer', 'ac', 'parking', 'pool'],
@@ -126,7 +126,7 @@ export const properties = ref([
   {
     id: 10, name: 'Urban Oasis Studio', price: 150, type: 'studio',
     location: 'Toul Kork, Phnom Penh', lat: 11.5720, lng: 104.8950,
-    beds: 1, baths: 1, sqft: 65, match: 96,
+    beds: 1, baths: 1, sqft: 65,
     liked: false, activeSlide: 0,
     rating: 4.6, period: 'Short-term',
     amenities: ['wifi', 'ac', 'kitchen'],
@@ -139,7 +139,7 @@ export const properties = ref([
   {
     id: 11, name: 'Skyline Premium Penthouse', price: 550, type: 'condo',
     location: 'BKK1, Phnom Penh', lat: 11.5520, lng: 104.9280,
-    beds: 4, baths: 3, sqft: 310, match: 98,
+    beds: 4, baths: 3, sqft: 310,
     liked: false, activeSlide: 0,
     rating: 5.0, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'washer', 'ac', 'parking', 'pool'],
@@ -153,7 +153,7 @@ export const properties = ref([
   {
     id: 12, name: 'Green Village Residence', price: 280, type: 'house',
     location: 'Sen Sok, Phnom Penh', lat: 11.5760, lng: 104.8870,
-    beds: 3, baths: 2, sqft: 195, match: 93,
+    beds: 3, baths: 2, sqft: 195,
     liked: false, activeSlide: 0,
     rating: 4.8, period: 'Long-term',
     amenities: ['wifi', 'kitchen', 'ac', 'parking'],

@@ -105,10 +105,9 @@
       <section v-show="!isFullScreenMap" class="plum-listings-column">
         <!-- Header Info Bar -->
         <div class="listings-summary-header">
-          <h2 class="listings-count-title">{{ filteredProperties.length }}+ homes available</h2>
+          <h2 class="listings-count-title">{{ filteredProperties.length }} homes available</h2>
           <p class="listings-subtitle">
-            Curated, verified homes in Phnom Penh, so you don't have to worry.
-            <a href="javascript:void(0)" class="standards-link">Learn about our standards</a>
+            Homes in Phnom Penh. The Trust Score shows what HomeSweet has checked.
           </p>
         </div>
 
@@ -177,17 +176,6 @@
                 <span>{{ prop.baths }} bathrooms</span>
                 <span class="spec-dot">•</span>
                 <span>{{ prop.sqft }} m²</span>
-              </div>
-
-              <div class="plum-features-row">
-                <span class="plum-badge-free-cancel">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    <polyline points="9 12 11 14 15 10"/>
-                  </svg>
-                  Free cancellation
-                </span>
-                <span class="plum-badge-match">{{ prop.match }}% match</span>
               </div>
 
               <div class="plum-card-price-action-row">
@@ -683,7 +671,6 @@
                     </svg>
                     {{ selectedProperty.sqft }}
                   </span>
-                  <span class="match-score">{{ selectedProperty.match }}%</span>
                 </div>
 
                 <!-- Neighborhood Tags -->
