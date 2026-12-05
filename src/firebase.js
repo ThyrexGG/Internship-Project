@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
-import { getStorage } from "firebase/storage";
+import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
+import { getAuth, connectAuthEmulator } from "firebase/auth";
+import { getStorage, connectStorageEmulator } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: process.env.VUE_APP_FIREBASE_API_KEY,
@@ -23,5 +23,13 @@ const auth = getAuth(app);
 
 // Initialize Firebase Storage
 const storage = getStorage(app);
+
+// Local testing only: VUE_APP_USE_EMULATORS=on sends everything to the Firebase emulators
+// on this computer, so no real data is read or written. Ignored in production builds.
+if (process.env.NODE_ENV !== 'production' && process.env.VUE_APP_USE_EMULATORS === 'on') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8085);
+  connectStorageEmulator(storage, '127.0.0.1', 9199);
+}
 
 export { db, auth, storage };
