@@ -37,18 +37,18 @@
       <div class="profile-meta-container">
         <div class="profile-meta-content">
           <div class="user-avatar-wrapper">
-            <img :src="userInfo.avatar" alt="User Avatar" class="user-avatar" />
+            <img :src="userInfo.avatar" alt="User Avatar" class="user-avatar" @error="setDefaultAvatar" />
           </div>
           
           <div class="user-summary">
             <div class="user-name-row">
-              <h1 class="user-name">{{ userInfo.firstName }} {{ userInfo.lastName }}</h1>
+              <h1 class="user-name">{{ heading }}</h1>
             </div>
-            <p class="user-tagline">{{ userInfo.tagline }}</p>
+            <p v-if="userInfo.tagline" class="user-tagline">{{ userInfo.tagline }}</p>
           </div>
         </div>
 
-        <div class="profile-actions">
+        <div v-if="profileState === 'found' && !isOwnProfile" class="profile-actions">
           <button class="message-btn" @click="messageUser">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -63,12 +63,6 @@
             :disabled="isFriendActionBusy"
             @click="handleFriendButtonClick"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="8.5" cy="7" r="4"></circle>
-              <line x1="20" y1="8" x2="20" y2="14"></line>
-              <line x1="23" y1="11" x2="17" y2="11"></line>
-            </svg>
             Add Friend
           </button>
 
@@ -80,10 +74,6 @@
             title="Click to cancel your request"
             @click="handleFriendButtonClick"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
             Request Sent
           </button>
 
@@ -94,9 +84,6 @@
               :disabled="isFriendActionBusy"
               @click="acceptFriendRequest"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
               Accept
             </button>
             <button
@@ -110,29 +97,7 @@
 
           <!-- Already friends -->
           <button v-else class="action-btn friend-added" disabled>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="8.5" cy="7" r="4"></circle>
-              <polyline points="17 11 19 13 23 9"></polyline>
-            </svg>
             Friends
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Navigation Tabs -->
-    <section class="profile-tabs-section">
-      <div class="tabs-wrapper">
-        <div class="tab-buttons">
-          <button class="tab-btn" :class="{ active: activeTab === 'info' }" @click="activeTab = 'info'">
-            Info
-          </button>
-          <button class="tab-btn" :class="{ active: activeTab === 'posts' }" @click="activeTab = 'posts'">
-            Posts
-          </button>
-          <button class="tab-btn" :class="{ active: activeTab === 'friends' }" @click="activeTab = 'friends'">
-            Mutual Friends
           </button>
         </div>
       </div>
@@ -140,24 +105,19 @@
 
     <!-- Main Content Area -->
     <main class="profile-content">
-      <div v-if="activeTab === 'info'" class="tab-pane info-pane">
-        <div class="info-list-container">
+      <div class="tab-pane info-pane">
+        <div v-if="profileState === 'found'" class="info-list-container">
           <div class="info-row" v-for="item in userDetails" :key="item.label">
             <span class="info-label">{{ item.label }} :</span>
             <span class="info-value">{{ item.value }}</span>
           </div>
         </div>
-      </div>
-
-      <div v-else-if="activeTab === 'posts'" class="tab-pane posts-pane">
-        <div class="empty-state">
-          <p>This user hasn't posted anything recently.</p>
-        </div>
-      </div>
-
-      <div v-else-if="activeTab === 'friends'" class="tab-pane friends-pane">
-        <div class="empty-state">
-          <p>No mutual friends to show.</p>
+        <div v-else class="empty-state">
+          <p v-if="profileState === 'signedOut'">Sign in to see member profiles.</p>
+          <p v-else-if="profileState === 'missing'">There is no member profile at this address.</p>
+          <p v-else-if="profileState === 'error'">The profile could not be loaded. Check your connection and try again.</p>
+          <p v-else>Loading…</p>
+          <button v-if="profileState === 'signedOut'" class="action-btn" @click="router.push('/login')">Sign in</button>
         </div>
       </div>
     </main>
@@ -167,12 +127,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import { auth, db } from '../../firebase'
 import { doc, getDoc, setDoc, deleteDoc, updateDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore'
-import { onAuthStateChanged } from 'firebase/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -184,25 +143,28 @@ const goToProfile = () => {
 
 const defaultAvatar = 'https://ui-avatars.com/api/?name=User&background=random'
 const currentUserAvatar = ref('')
-const activeTab = ref('info')
 
 // Friend relationship state: 'none' | 'pending_sent' | 'pending_received' | 'friends'
 const friendStatus = ref('none')
 const friendRequestId = ref(null)
 const isFriendActionBusy = ref(false)
 
-const userInfo = ref({
-  firstName: 'Loading',
-  lastName: '...',
-  tagline: 'Student | Tech Enthusiast',
-  avatar: defaultAvatar
+// 'loading' | 'found' | 'missing' | 'signedOut' | 'error'
+const profileState = ref('loading')
+const isOwnProfile = ref(false)
+const userInfo = ref({ firstName: '', lastName: '', tagline: '', avatar: defaultAvatar })
+const userDetails = ref([])
+
+const heading = computed(() => {
+  if (profileState.value !== 'found') return 'Member profile'
+  return `${userInfo.value.firstName} ${userInfo.value.lastName}`.trim() || 'HomeSweet member'
 })
 
-const userDetails = ref([
-  { label: 'Location', value: 'Phnom Penh, Cambodia' },
-  { label: 'Joined', value: 'January 2024' },
-  { label: 'Bio', value: 'Looking for a quiet place to stay near the university.' }
-])
+const shown = value => String(value || '').trim() || 'Not provided'
+const joined = value => {
+  const date = value?.toDate ? value.toDate() : new Date(value || NaN)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+}
 
 async function checkFriendStatus() {
   const myUid = auth.currentUser?.uid
@@ -249,58 +211,40 @@ async function checkFriendStatus() {
 }
 
 onMounted(async () => {
-  if (auth.currentUser) {
-    currentUserAvatar.value = auth.currentUser.photoURL || defaultAvatar
+  await auth.authStateReady()
+  const me = auth.currentUser
+  currentUserAvatar.value = me?.photoURL || defaultAvatar
+  if (!me) {
+    profileState.value = 'signedOut'
+    return
   }
 
-  const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-    currentUserAvatar.value = user?.photoURL || defaultAvatar
-    checkFriendStatus()
-    unsubscribeAuth()
-  })
-
-  const id = route.params.id
-
-  // Attempt to fetch real user profile from Firestore if it's a UID
+  const id = String(route.params.id)
+  isOwnProfile.value = me.uid === id
   try {
-    const userDoc = await getDoc(doc(db, 'users', id))
-    if (userDoc.exists()) {
-      const data = userDoc.data()
-      userInfo.value.firstName = data.firstName || data.name?.split(' ')[0] || 'User'
-      userInfo.value.lastName = data.lastName || data.name?.split(' ')[1] || ''
-      userInfo.value.avatar = data.avatar || defaultAvatar
-      if (data.tagline) userInfo.value.tagline = data.tagline
-      if (data.location) userDetails.value[0].value = data.location
+    const snap = await getDoc(doc(db, 'users', id))
+    if (!snap.exists()) {
+      profileState.value = 'missing'
       return
     }
+    const data = snap.data()
+    userInfo.value = {
+      firstName: data.firstName || String(data.name || '').split(' ')[0] || '',
+      lastName: data.lastName || String(data.name || '').split(' ').slice(1).join(' ') || '',
+      tagline: data.tagline || '',
+      avatar: data.avatar || defaultAvatar
+    }
+    userDetails.value = [
+      { label: 'University', value: shown(data.profile?.university) },
+      { label: 'Job', value: shown(data.profile?.job) },
+      { label: 'Location', value: shown(data.location) },
+      { label: 'Joined', value: shown(joined(data.createdAt)) }
+    ]
+    profileState.value = 'found'
+    checkFriendStatus()
   } catch (e) {
-    // Continue to known default profiles
-  }
-
-  if (id === '1') {
-    userInfo.value.firstName = 'Yim'
-    userInfo.value.lastName = 'Vatey'
-    userInfo.value.avatar = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&q=80'
-  } else if (id === '2') {
-    userInfo.value.firstName = 'James'
-    userInfo.value.lastName = 'Son'
-    userInfo.value.avatar = 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&q=80'
-  } else if (id === '3') {
-    userInfo.value.firstName = 'Muy'
-    userInfo.value.lastName = 'Leng'
-    userInfo.value.avatar = 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&q=80'
-  } else if (id === '4') {
-    userInfo.value.firstName = 'Neav'
-    userInfo.value.lastName = 'Sveita'
-    userInfo.value.avatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&q=80'
-  } else if (id === '5') {
-    userInfo.value.firstName = 'Dave'
-    userInfo.value.lastName = 'Rim'
-    userInfo.value.avatar = 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&q=80'
-  } else {
-    userInfo.value.firstName = 'Emily'
-    userInfo.value.lastName = 'Davis'
-    userInfo.value.avatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&q=80'
+    console.warn('Profile could not be loaded:', e)
+    profileState.value = 'error'
   }
 })
 

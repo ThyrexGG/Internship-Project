@@ -21,40 +21,50 @@
       </div>
     </header>
 
+    <ListingMissing v-if="!property" :status="listingStatus" @retry="reload" />
+
+    <!-- Sample listings have no landlord account behind them -->
+    <section v-else-if="isSample" class="landlord-note">
+      <h1>No landlord profile</h1>
+      <p>This is a sample listing, so there is no real landlord behind it.</p>
+      <button class="message-btn" @click="goBack">Back to the listing</button>
+    </section>
+
+    <template v-else>
     <!-- Profile Hero Section -->
     <section class="profile-hero">
       <button class="back-btn" @click="goBack" aria-label="Go back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
-          <path d="M15 18l-6-6 6-6"/>
+          <path d="M15 18l-6-6 6-6" />
         </svg>
       </button>
 
       <div class="banner-wrapper">
         <div class="banner-overlay"></div>
-        <img src="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1600&q=80" alt="Landlord Banner" class="banner-img" />
+        <img src="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1600&q=80" alt="" class="banner-img" />
       </div>
 
       <div class="profile-meta-container">
         <div class="profile-meta-content">
           <div class="landlord-avatar-wrapper">
-            <img :src="landlordInfo.avatar" alt="Landlord Avatar" class="landlord-avatar" />
+            <img :src="landlord.avatar || defaultAvatar" alt="Landlord Avatar" class="landlord-avatar" @error="setDefaultAvatar" />
           </div>
           
           <div class="landlord-summary">
             <div class="landlord-name-row">
-              <h1 class="landlord-name">{{ landlordInfo.firstName }} {{ landlordInfo.lastName }}</h1>
-              <span class="verified-badge" title="Verified Landlord">
+              <h1 class="landlord-name">{{ landlordName }}</h1>
+              <span v-if="identityConfirmed" class="verified-badge" title="Identity confirmed by a HomeSweet admin">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="#5C4E4E" stroke="#fff" stroke-width="2">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                   <polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
               </span>
             </div>
-            <p class="landlord-tagline">{{ landlordInfo.tagline }}</p>
+            <p class="landlord-tagline">{{ identityConfirmed ? 'Identity confirmed by HomeSweet' : 'Identity not yet confirmed by HomeSweet' }}</p>
           </div>
         </div>
 
-        <button class="message-btn" @click="messageLandlord">
+        <button v-if="ownerId && ownerId !== myUid" class="message-btn" @click="messageLandlord">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
@@ -67,44 +77,16 @@
     <section class="profile-tabs-section">
       <div class="tabs-wrapper">
         <div class="tab-buttons">
-          <button 
-            class="tab-btn" 
-            :class="{ active: activeTab === 'info' }" 
-            @click="activeTab = 'info'"
-          >
-            Landlord Info
-          </button>
-          <button 
-            class="tab-btn" 
-            :class="{ active: activeTab === 'verification' }" 
-            @click="activeTab = 'verification'"
-          >
-            Verification
-          </button>
-          <button 
-            class="tab-btn" 
-            :class="{ active: activeTab === 'reviews' }" 
-            @click="activeTab = 'reviews'"
-          >
-            Review
-          </button>
+          <button class="tab-btn" :class="{ active: activeTab === 'info' }" @click="activeTab = 'info'">Landlord Info</button>
+          <button class="tab-btn" :class="{ active: activeTab === 'verification' }" @click="activeTab = 'verification'">Verification</button>
+          <button class="tab-btn" :class="{ active: activeTab === 'reviews' }" @click="activeTab = 'reviews'">Review</button>
         </div>
 
         <div class="tab-actions">
           <button class="tab-action-icon-btn" @click="shareProfile" aria-label="Share profile">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-            </svg>
-          </button>
-          <button class="tab-action-icon-btn" aria-label="More actions">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="5" r="1" />
-              <circle cx="12" cy="12" r="1" />
-              <circle cx="12" cy="19" r="1" />
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
             </svg>
           </button>
         </div>
@@ -115,7 +97,6 @@
     <main class="profile-content">
       <!-- TAB 1: LANDLORD INFO -->
       <div v-if="activeTab === 'info'" class="tab-pane info-pane">
-        <!-- Details List -->
         <div class="info-list-container">
           <div class="info-row" v-for="item in landlordDetails" :key="item.label">
             <span class="info-label">{{ item.label }} :</span>
@@ -123,7 +104,6 @@
           </div>
         </div>
 
-        <!-- Properties Grid -->
         <div class="properties-container">
           <h2 class="section-title">Properties</h2>
           <div class="properties-grid">
@@ -146,61 +126,30 @@
       <!-- TAB 2: VERIFICATION -->
       <div v-else-if="activeTab === 'verification'" class="tab-pane verification-pane">
         <div class="verification-card" v-for="ver in verificationList" :key="ver.title">
-          <div class="ver-icon-wrapper" :class="{ verified: ver.status === 'Verified' }">
-            <svg v-if="ver.status === 'Verified'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-              <polyline points="20 6 9 17 4 12" />
+          <div class="ver-icon-wrapper" :class="{ verified: ver.done }">
+            <svg v-if="ver.done" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="20 6 9 17 4 12"/>
             </svg>
             <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
           </div>
           <div class="ver-copy">
             <h3>{{ ver.title }}</h3>
             <p>{{ ver.description }}</p>
           </div>
-          <span class="ver-status-label" :class="{ verified: ver.status === 'Verified' }">{{ ver.status }}</span>
+          <span class="ver-status-label" :class="{ verified: ver.done }">{{ ver.status }}</span>
         </div>
       </div>
 
       <!-- TAB 3: REVIEWS -->
       <div v-else-if="activeTab === 'reviews'" class="tab-pane reviews-pane">
         <div class="reviews-summary-card">
-          <div class="overall-rating">
-            <span class="rating-num">4.9</span>
-            <div class="rating-stars">
-              <svg v-for="s in 5" :key="s" width="16" height="16" viewBox="0 0 24 24" fill="#B45309" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            </div>
-            <span class="rating-count">Based on 142 reviews</span>
-          </div>
-
-          <div class="rating-breakdown">
-            <div class="rating-bar-row" v-for="stars in [5, 4, 3, 2, 1]" :key="stars">
-              <span class="star-label">{{ stars }} ★</span>
-              <div class="rating-bar-bg">
-                <div class="rating-bar-fill" :style="{ width: getRatingPercent(stars) + '%' }"></div>
-              </div>
-              <span class="star-percent">{{ getRatingPercent(stars) }}%</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="reviews-list">
-          <div class="tenant-review-card" v-for="(rev, idx) in tenantReviews" :key="idx">
-            <div class="review-header">
-              <img :src="rev.avatar" :alt="rev.name" class="reviewer-img" />
-              <div class="reviewer-meta">
-                <h4>{{ rev.name }}</h4>
-                <span class="review-date">{{ rev.date }}</span>
-              </div>
-              <div class="reviewer-stars">
-                <svg v-for="s in rev.rating" :key="s" width="12" height="12" viewBox="0 0 24 24" fill="#B45309" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              </div>
-            </div>
-            <p class="review-text">{{ rev.text }}</p>
-          </div>
+          <p>No reviews. HomeSweet does not collect tenant reviews yet.</p>
         </div>
       </div>
     </main>
+    </template>
     <GlobalFooter />
 
     <!-- Success Toast (used by Share Profile, etc.) -->
@@ -216,16 +165,21 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GlobalFooter from '../../components/GlobalFooter.vue'
+import ListingMissing from '../../components/ListingMissing.vue'
 import { auth, db } from '../../firebase'
-import { doc, getDoc } from 'firebase/firestore'
-import { onAuthStateChanged } from 'firebase/auth'
-import { properties } from '../../store'
+import { doc, getDoc, getDocs, collection, query, where } from 'firebase/firestore'
+import { useListing } from '../../composables/useListing'
+import { isSampleListing } from '../../services/trustScore'
+import { normalizeListing } from '../../services/listingLookup'
 
 const route = useRoute()
 const router = useRouter()
+
+// The id in the link is a listing id: the profile shows who posted that listing
+const { property, status: listingStatus, reload } = useListing(route.params.id)
 
 const goToProfile = () => {
   sessionStorage.setItem('homeActiveTab', 'settings')
@@ -239,136 +193,88 @@ function setDefaultAvatar(event) {
   event.target.src = defaultAvatar
 }
 
-const currentUserAvatar = ref('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&q=80')
+const currentUserAvatar = ref('')
+const myUid = ref('')
+const landlord = ref({ name: '', avatar: '' })
+const otherProperties = ref([])
 
-const currentAuthUser = ref(null)
+const isSample = computed(() => isSampleListing(property.value))
+const ownerId = computed(() => property.value?.ownerId || property.value?.userId || property.value?.landlordId || '')
+const landlordName = computed(() => landlord.value.name || property.value?.contactName || 'Landlord')
+const identityConfirmed = computed(() => property.value?.verification?.landlord === 'verified')
 
-// Load current user avatar if logged in
-onMounted(() => {
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      currentAuthUser.value = user
-      try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid))
-        if (userDoc.exists() && userDoc.data().avatar) {
-          currentUserAvatar.value = userDoc.data().avatar
-        }
-      } catch (err) {
-        console.error('Error fetching user avatar:', err)
-      }
-    }
-  })
+const landlordProperties = computed(() => (otherProperties.value.length ? otherProperties.value : [property.value].filter(Boolean)))
 
-  if (route.query.message === 'true') {
-    messageLandlord()
-  }
-})
-
-// Landlord general info mocked as per the screen mockup design
-const landlordInfo = ref({
-  firstName: 'Sangonomiya',
-  lastName: 'Kokomi',
-  avatar: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&q=80', // Cat image matching mockup profile
-  tagline: 'Safe, Secure and Affordable',
-  phone: '+855 123 456 78',
-  email: 'skmi23@gmail.com',
-  address: 'Phnom Penh/Cambodia',
-  dob: '22 SEP 2029',
-  contactHour: '7:00 - 9:00',
-  propertyOwned: 4,
-  totalTenants: 350,
-  joinedDate: '10 OCT 2027',
-  experience: '10'
-})
-
-// Map landlord general info to list display
 const landlordDetails = computed(() => [
-  { label: 'First Name', value: landlordInfo.value.firstName },
-  { label: 'Last Name', value: landlordInfo.value.lastName },
-  { label: 'Phone Number', value: landlordInfo.value.phone },
-  { label: 'Email', value: landlordInfo.value.email },
-  { label: 'Address', value: landlordInfo.value.address },
-  { label: 'Birthday', value: landlordInfo.value.dob },
-  { label: 'Contact Hour', value: landlordInfo.value.contactHour },
-  { label: 'Property Owned', value: landlordInfo.value.propertyOwned },
-  { label: 'Total Tenants', value: landlordInfo.value.totalTenants },
-  { label: 'Joined Date', value: landlordInfo.value.joinedDate },
-  { label: 'Years of Experience', value: landlordInfo.value.experience }
+  { label: 'Contact name', value: property.value?.contactName || 'Not provided' },
+  { label: 'Phone', value: property.value?.contactPhone || 'Not provided' },
+  { label: 'Social / chat', value: property.value?.contactSocial || 'Not provided' },
+  { label: 'Listings', value: landlordProperties.value.length }
 ])
 
-// Get properties owned by the landlord from store
-// Filtered to represent 5 mock properties in Phnom Penh
-const landlordProperties = computed(() => {
-  return properties.value.slice(0, 5).map((p, idx) => ({
-    ...p,
-    name: idx === 0 ? 'Green Village' : p.name // Match the first few cards to mockup's style
-  }))
+const verificationList = computed(() => {
+  const listingChecked = property.value?.verification?.listing === 'checked'
+  return [
+    {
+      title: 'Landlord identity',
+      description: 'Confirmed only when a HomeSweet admin has checked it.',
+      done: identityConfirmed.value,
+      status: identityConfirmed.value ? 'Confirmed' : 'Not confirmed'
+    },
+    {
+      title: 'This listing',
+      description: 'Checked by documents or a visit, recorded by an admin.',
+      done: listingChecked,
+      status: listingChecked ? 'Checked' : 'Not checked'
+    }
+  ]
 })
 
-// Verification items list
-const verificationList = [
-  { title: 'Identity Verified', description: 'National ID card and identity checks successfully validated.', status: 'Verified' },
-  { title: 'Property Ownership Verified', description: 'Land registry documentation matches developer registration listings.', status: 'Verified' },
-  { title: 'Phone Number Verified', description: 'Validated via active mobile OTP handshake.', status: 'Verified' },
-  { title: 'Email Address Verified', description: 'Validated via secure confirmation link.', status: 'Verified' },
-  { title: 'Business License', description: 'Corporate leasing certificate and housing permits.', status: 'Under Review' }
-]
-
-// Mock reviews matching landlord rating dashboard
-const tenantReviews = [
-  {
-    name: 'Soth Sokhomal',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=80&q=80',
-    date: '3 weeks ago',
-    rating: 5,
-    text: 'Sangonomiya Kokomi is a wonderful landlord! She is extremely responsive, helpful, and keeps the property in top-tier condition. Highly recommend renting any property owned by her.'
-  },
-  {
-    name: 'Yim Vatey',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&q=80',
-    date: '1 month ago',
-    rating: 5,
-    text: 'Safe environment, excellent service, and responsive. Very happy staying at Green Village Condo!'
-  },
-  {
-    name: 'Muy Leng',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&q=80',
-    date: '2 months ago',
-    rating: 4,
-    text: 'Management is really polite. Maintenance issues are solved within 24 hours. A peaceful condo experience.'
+async function loadLandlord () {
+  if (!ownerId.value || isSample.value) return
+  await auth.authStateReady()
+  try {
+    const snap = await getDocs(query(collection(db, 'properties'), where('ownerId', '==', ownerId.value)))
+    otherProperties.value = snap.docs.map(d => normalizeListing(d.id, d.data()))
+  } catch (err) {
+    console.warn('Could not load the landlord listings:', err.code || err.message)
   }
-]
-
-function getRatingPercent(stars) {
-  if (stars === 5) return 85
-  if (stars === 4) return 10
-  if (stars === 3) return 3
-  if (stars === 2) return 2
-  return 0
+  // Member profiles are readable only when signed in
+  if (!auth.currentUser) return
+  try {
+    const userDoc = await getDoc(doc(db, 'users', ownerId.value))
+    if (userDoc.exists()) {
+      const data = userDoc.data()
+      landlord.value = {
+        name: [data.firstName, data.lastName].filter(Boolean).join(' ') || data.name || '',
+        avatar: data.avatar || ''
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load the landlord profile:', err.code || err.message)
+  }
 }
 
+watch(property, loadLandlord, { immediate: true })
+
+onMounted(async () => {
+  await auth.authStateReady()
+  myUid.value = auth.currentUser?.uid || ''
+  currentUserAvatar.value = auth.currentUser?.photoURL || ''
+  if (route.query.message === 'true') messageLandlord()
+})
+
 function goBack() {
-  // Try to go back to the previous property detail or fallback to home
-  const propId = route.params.id
   const fromQuery = route.query.from ? `?from=${route.query.from}` : ''
-  if (propId) {
-    router.push(`/property/${propId}${fromQuery}`)
-  } else {
-    router.push('/home')
-  }
+  router.push(`/property/${route.params.id}${fromQuery}`)
 }
 
 const showSuccessToast = ref(false)
 const toastMessage = ref('')
 
 function messageLandlord() {
-  const landlordId = route.params.id ? `landlord_${route.params.id}` : 'landlord_skystar'
-  const landlordName = `${landlordInfo.value.firstName} ${landlordInfo.value.lastName}`.trim() || 'Landlord'
-
-  router.push({
-    path: '/chat',
-    query: { landlordId: landlordId, contact: landlordName }
-  })
+  if (!ownerId.value) return
+  router.push({ path: '/chat', query: { landlordId: ownerId.value, contact: landlordName.value } })
 }
 
 function shareProfile() {
@@ -384,6 +290,14 @@ function shareProfile() {
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+.landlord-note {
+  max-width: 420px;
+  margin: 64px auto;
+  padding: 0 24px;
+  text-align: center;
+}
+.landlord-note p { margin: 12px 0 20px; }
 
 .landlord-profile-page {
   font-family: 'DM Sans', sans-serif;

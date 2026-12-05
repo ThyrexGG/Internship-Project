@@ -219,11 +219,7 @@
           <!-- Host Quick Intro -->
           <section class="host-intro-card">
             <div class="host-avatar-wrap">
-              <img 
-                :src="hostData.avatar" 
-                :alt="hostData.name" 
-                class="host-avatar"
-              />
+              <span class="host-avatar host-initial" aria-hidden="true">{{ hostData.name.charAt(0).toUpperCase() }}</span>
               <div v-if="hostVerified" class="host-verified-check" title="Identity verified by HomeSweet">✓</div>
             </div>
             <div class="host-text-details">
@@ -251,8 +247,8 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">{{ property.beds }} Private Bedrooms</div>
-                  <div class="bento-label">Accommodates {{ property.pax || '2–4' }} guests with premium mattress setups and natural daylight.</div>
+                  <div class="bento-value">{{ property.bedrooms || property.beds }} Bedrooms</div>
+                  <div class="bento-label">{{ property.pax ? 'Maximum occupancy: ' + property.pax : 'Maximum occupancy: ' + NOT_PROVIDED.toLowerCase() }}</div>
                 </div>
               </div>
 
@@ -264,8 +260,7 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">{{ property.baths }} Clean Bathrooms</div>
-                  <div class="bento-label">Modern en-suite sanitary with instant hot shower systems and premium tile finishing.</div>
+                  <div class="bento-value">{{ property.baths }} Bathrooms</div>
                 </div>
               </div>
 
@@ -277,8 +272,7 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">{{ property.sqft }} m² Living Space</div>
-                  <div class="bento-label">Thoughtfully planned open layout with spacious living & study zone.</div>
+                  <div class="bento-value">{{ property.sqft }} m² Floor Area</div>
                 </div>
               </div>
 
@@ -290,8 +284,8 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">Fully Furnished {{ property.type ? property.type.toUpperCase() : 'CONDO' }}</div>
-                  <div class="bento-label">Turnkey move-in ready with work desk, wardrobe, and dining area.</div>
+                  <div class="bento-value">{{ typeLabel }}</div>
+                  <div class="bento-label">{{ property.period || 'Long-term' }} rental</div>
                 </div>
               </div>
 
@@ -300,28 +294,28 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>
                 </svg>
-                <span>High-Speed Wi-Fi</span>
+                <span>Wi-Fi</span>
               </div>
 
               <div v-if="hasAmenity('ac')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
                 </svg>
-                <span>Inverter A/C</span>
+                <span>Air Conditioning</span>
               </div>
 
               <div v-if="hasAmenity('kitchen')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M18 3v18M6 3v7a4 4 0 0 0 4 4v7M3 3h6M15 3h6"/>
                 </svg>
-                <span>Equipped Kitchen</span>
+                <span>Kitchen</span>
               </div>
 
               <div v-if="hasAmenity('parking')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>
                 </svg>
-                <span>Secured Parking</span>
+                <span>Parking</span>
               </div>
 
               <div v-if="hasAmenity('pool')" class="bento-card bento-small">
@@ -335,7 +329,7 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="2" width="18" height="20" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M12 18a5 5 0 0 0 5-5"/>
                 </svg>
-                <span>In-Unit Laundry</span>
+                <span>Washer</span>
               </div>
             </div>
           </section>
@@ -344,48 +338,16 @@
           <section class="description-section">
             <h2 class="section-title">About this home</h2>
             <div class="desc-text-wrapper">
-              <p class="desc-paragraph">
-                <strong>{{ property.name }}</strong> is a thoughtfully designed residence offering a seamless blend of modern comfort and urban convenience. Positioned in the heart of {{ property.location }}, this home provides immediate access to major academic campuses, vibrant coffee shops, and daily essentials.
-              </p>
-              <p class="desc-paragraph">
-                The interior features a clean architectural layout with generous natural light, dedicated study zones for students and remote professionals, and full climate control. Resident amenities include high-speed fiber internet, 24/7 building security, elevator access, and dedicated parking.
-              </p>
+              <p v-if="property.description" class="desc-paragraph desc-own">{{ property.description }}</p>
+              <p v-else class="desc-paragraph">The landlord has not written a description.</p>
             </div>
           </section>
 
-          <!-- ── EXPLORE LIKE A LOCAL / NEIGHBORHOOD ── -->
+          <!-- ── LOCATION ── -->
           <section class="neighborhood-section">
             <div class="neighborhood-header">
-              <h2 class="section-title">Explore Like a Local</h2>
+              <h2 class="section-title">Location</h2>
               <span class="location-tag">{{ property.location }}</span>
-            </div>
-            
-            <p class="neighborhood-intro">
-              Situated in an active, friendly neighborhood with top convenience scores. Here is what is right around your future doorstep:
-            </p>
-
-            <div class="landmarks-grid">
-              <div class="landmark-card" v-for="(place, pIdx) in neighborhoodPlaces" :key="pIdx">
-                <div class="place-icon-wrap" :class="place.type">
-                  <svg v-if="place.type === 'edu'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
-                  </svg>
-                  <svg v-else-if="place.type === 'cafe'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/>
-                  </svg>
-                  <svg v-else-if="place.type === 'market'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-                  </svg>
-                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-                  </svg>
-                </div>
-                <div class="place-info">
-                  <span class="place-name">{{ place.name }}</span>
-                  <span class="place-category">{{ place.category }}</span>
-                </div>
-                <div class="place-distance">{{ place.distance }}</div>
-              </div>
             </div>
 
             <!-- Visual Map Card with Coordinates -->
@@ -401,8 +363,9 @@
                 </div>
               </div>
               <div class="map-action-footer">
-                <span>Coordinates: {{ property.lat }}, {{ property.lng }}</span>
+                <span>{{ property.lat && property.lng ? 'Coordinates: ' + property.lat + ', ' + property.lng : 'Map position not provided' }}</span>
                 <a 
+                  v-if="property.lat && property.lng"
                   :href="`https://www.google.com/maps?q=${property.lat},${property.lng}`" 
                   target="_blank" 
                   rel="noopener noreferrer"
@@ -418,7 +381,7 @@
           </section>
 
           <!-- ── RECENT TENANTS ── -->
-          <section v-if="isSample" class="renters-section">
+          <section v-if="isSample && DEMO_DATA" class="renters-section">
             <h2 class="section-title">Recent Tenants</h2>
             <p class="renters-subtext">Students & young professionals who called this place home:</p>
             <div class="renter-list">
@@ -433,10 +396,10 @@
           </section>
 
           <!-- ── RATINGS & REVIEWS ── -->
-          <section v-if="isSample" class="rate-section">
+          <section v-if="isSample && DEMO_DATA" class="rate-section">
             <div class="rate-summary-bar">
               <div class="score-box">
-                <span class="big-score">{{ property.rating || 4.9 }}</span>
+                <span class="big-score">{{ property.rating }}</span>
                 <div class="score-stars">
                   <svg v-for="s in 5" :key="s" width="16" height="16" viewBox="0 0 24 24" fill="#B45309" stroke="#B45309" stroke-width="1">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -481,7 +444,7 @@
             </div>
           </section>
 
-          <section v-else class="contact-section">
+          <section v-else-if="DEMO_DATA" class="contact-section">
             <h2 class="section-title">Direct Host Contact (sample)</h2>
             <div class="contact-channels-grid">
               <div class="channel-pill fb">
@@ -638,7 +601,7 @@
                 type="button" 
                 @click="handleViewLandlordProfile"
               >
-                <span>View Landlord Profile & Reviews →</span>
+                <span>View Landlord Profile →</span>
               </button>
             </div>
 
@@ -782,6 +745,7 @@ import GlobalFooter from '../../components/GlobalFooter.vue'
 import TrustBadge from '../../components/TrustBadge.vue'
 import { isSampleListing } from '../../services/trustScore'
 import { priceBreakdown, NOT_PROVIDED } from '../../services/pricing'
+import { DEMO_DATA } from '../../config/demo'
 import Panorama360Viewer from '../../components/Panorama360Viewer.vue'
 
 const route = useRoute()
@@ -929,7 +893,7 @@ const handleChatHost = () => {
     path: '/chat',
     query: {
       landlordId: property.value.ownerId || property.value.userId || `landlord_${property.value.id}`,
-      contact: property.value.contactName || `${property.value.name} Host`
+      contact: hostData.value.name
     }
   })
 }
@@ -941,45 +905,13 @@ const hostSubtext = computed(() => {
   if (isSample.value) return 'Sample host: demonstration information only'
   return hostVerified.value ? 'Identity verified by HomeSweet' : 'Identity not yet verified by HomeSweet'
 })
-const hostData = computed(() => {
-  return {
-    name: property.value.contactName || `${property.value.name} Host`,
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80',
-    role: 'Verified Landlord'
-  }
-})
+const hostData = computed(() => ({
+  name: isSample.value ? 'Sample host' : (property.value.contactName || 'Landlord')
+}))
 
-// ── Neighborhood Points of Interest (Phnom Penh) ──
-const neighborhoodPlaces = computed(() => {
-  const loc = property.value.location || ''
-  if (loc.includes('Chroy Chongva')) {
-    return [
-      { name: 'Norton University Campus', category: 'Education', distance: '5 min drive', type: 'edu' },
-      { name: 'Brown Coffee Riverside', category: 'Cafe & Bakery', distance: '3 min walk', type: 'cafe' },
-      { name: 'Bayon Supermarket Chroy Changvar', category: 'Grocery', distance: '4 min walk', type: 'market' },
-      { name: 'Sunrise Japan Hospital', category: 'Medical', distance: '6 min drive', type: 'hospital' }
-    ]
-  } else if (loc.includes('BKK1') || loc.includes('Chamkarmon')) {
-    return [
-      { name: 'Paragon International University', category: 'Education', distance: '8 min drive', type: 'edu' },
-      { name: 'Starbucks BKK1 Flagship', category: 'Cafe', distance: '2 min walk', type: 'cafe' },
-      { name: 'Lucky Supermarket Sihanouk Blvd', category: 'Grocery', distance: '5 min walk', type: 'market' },
-      { name: 'Khema International Polyclinic', category: 'Medical', distance: '4 min drive', type: 'hospital' }
-    ]
-  } else if (loc.includes('Toul Kork')) {
-    return [
-      { name: 'Royal University of Phnom Penh (RUPP)', category: 'Education', distance: '6 min drive', type: 'edu' },
-      { name: 'Tube Coffee TK Avenue', category: 'Cafe & Study', distance: '3 min walk', type: 'cafe' },
-      { name: 'TK Avenue Shopping Centre', category: 'Retail & Dining', distance: '4 min walk', type: 'market' },
-      { name: 'Royal Phnom Penh Hospital', category: 'Medical', distance: '7 min drive', type: 'hospital' }
-    ]
-  }
-  return [
-    { name: 'Norton University Campus', category: 'Education', distance: '6 min drive', type: 'edu' },
-    { name: 'Brown Coffee Flagship', category: 'Cafe & Workspace', distance: '3 min walk', type: 'cafe' },
-    { name: 'Lucky Supermarket Express', category: 'Grocery', distance: '5 min walk', type: 'market' },
-    { name: 'Community Medical Clinic', category: 'Healthcare', distance: '6 min drive', type: 'hospital' }
-  ]
+const typeLabel = computed(() => {
+  const type = String(property.value.type || '').trim()
+  return type ? type.charAt(0).toUpperCase() + type.slice(1).toLowerCase() : 'Type not provided'
 })
 
 // Mock Tenants
@@ -2109,6 +2041,20 @@ const reviews = [
   margin: 6px 0 0;
   font-size: 0.74rem;
   color: #8C7E7E;
+}
+
+.host-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #F2EDE9;
+  color: #5C4E4E;
+  font-weight: 700;
+}
+
+.desc-own {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .booking-guarantee-tag {

@@ -169,8 +169,6 @@
               </div>
 
               <div class="plum-property-specs">
-                <span>{{ prop.baths * 2 }} guests</span>
-                <span class="spec-dot">•</span>
                 <span>{{ prop.beds }} bedrooms</span>
                 <span class="spec-dot">•</span>
                 <span>{{ prop.baths }} bathrooms</span>
@@ -597,7 +595,7 @@
                 <div class="destination-name">To {{ selectedProperty.name }}</div>
                 <div class="destination-est-label">From your location</div>
                 <div class="destination-est-time">
-                  {{ calculatedCommute.distanceKm }} km &bull; {{ calculatedCommute.car }} min drive
+                  About {{ calculatedCommute.distanceKm }} km &bull; {{ calculatedCommute.car }} min drive (estimate)
                 </div>
               </div>
             </div>
@@ -665,50 +663,13 @@
                     </svg>
                     {{ selectedProperty.beds }}
                   </span>
-                  <span class="spec-pill">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                      <circle cx="9" cy="7" r="4"/>
-                    </svg>
-                    {{ selectedProperty.baths * 2 }}
-                  </span>
+                  <span class="spec-pill">{{ selectedProperty.baths }} bath</span>
                   <span class="spec-pill">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <rect x="3" y="3" width="18" height="18" rx="2"/>
                     </svg>
                     {{ selectedProperty.sqft }}
                   </span>
-                </div>
-
-                <!-- Neighborhood Tags -->
-                <div class="property-tags-row">
-                  <span class="prop-tag tag-campus">Near Campus</span>
-                  <span class="prop-tag tag-quiet">Quiet Area</span>
-                  <span class="prop-tag tag-nightlife">Nightlife</span>
-                  <span class="prop-tag tag-more">More</span>
-                </div>
-
-                <!-- "Around Your New Home" Amenities List -->
-                <div class="around-home-block">
-                  <h4 class="around-title">Around Your New Home</h4>
-                  <ul class="around-list">
-                    <li class="around-item">
-                      <span class="around-emoji">🎓</span>
-                      <span>Universities</span>
-                    </li>
-                    <li class="around-item">
-                      <span class="around-emoji">☕</span>
-                      <span>Cafes</span>
-                    </li>
-                    <li class="around-item">
-                      <span class="around-emoji">🛒</span>
-                      <span>Supermarkets</span>
-                    </li>
-                    <li class="around-item">
-                      <span class="around-emoji">🏥</span>
-                      <span>Hospitals</span>
-                    </li>
-                  </ul>
                 </div>
 
                 <!-- Action Buttons: Save & View Detail -->
