@@ -1,6 +1,18 @@
 <template>
   <div class="roommate-match-page">
     
+    <!-- No real roommate profiles exist yet -->
+    <div v-if="!currentProfile" class="roommate-empty">
+      <h1 class="page-title">Find Roommate</h1>
+      <p>There are no roommate profiles yet.</p>
+      <p>You can still apply to share a room from a listing page.</p>
+      <div class="roommate-empty-actions">
+        <button type="button" class="btn-outline" @click="$router.go(-1)">Go back</button>
+        <button type="button" class="btn-black" @click="$router.push('/search')">Browse homes</button>
+      </div>
+    </div>
+
+    <template v-else>
     <!-- Left Column: Details -->
     <div class="details-panel">
       
@@ -15,6 +27,7 @@
         <!-- Header -->
         <h1 class="page-title">Find Roommate</h1>
         <h2 class="profile-name">{{ currentProfile.name }}</h2>
+        <p class="sample-profile-tag">Sample profile — not a real person</p>
 
         <!-- Personal Details -->
         <section class="info-section">
@@ -28,17 +41,6 @@
             <div class="form-group">
               <label for="roommate-last-name">Last Name</label>
               <input id="roommate-last-name" type="text" :value="currentProfile.lastName" readonly />
-            </div>
-          </div>
-
-          <div class="pill-grid">
-            <div class="info-pill">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-              {{ currentProfile.gender }}
-            </div>
-            <div class="info-pill">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-              {{ currentProfile.relationship }}
             </div>
           </div>
         </section>
@@ -62,9 +64,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
             Find Someone Else
           </button>
-          <button class="btn-icon" @click="$router.push('/user-profile/' + (currentIndex + 1))" title="View Detailed Profile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </button>
         </div>
         <button class="btn-black" @click="requestRoommate">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
@@ -82,7 +81,9 @@
       
       <!-- Image -->
       <img :src="currentProfile.image" alt="Profile Photo" class="profile-image" />
+      <span class="sample-photo-tag">Sample profile</span>
     </div>
+    </template>
 
     <!-- Non-blocking feedback toast -->
     <div v-if="showToast" class="roommate-toast">
@@ -97,8 +98,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { db, auth } from '../../firebase.js'
-import { collection, addDoc } from 'firebase/firestore'
+import { DEMO_DATA } from '../../config/demo'
 
 const toastMsg = ref('')
 const showToast = ref(false)
@@ -109,16 +109,14 @@ const triggerToast = (msg) => {
   setTimeout(() => { showToast.value = false }, 3500)
 }
 
-const profiles = ref([
+// Made-up people for local demos only (VUE_APP_DEMO_DATA=on)
+const SAMPLE_PROFILES = [
   {
     id: 1,
     name: 'Emily Davis',
     firstName: 'Emily',
     lastName: 'Davis',
     location: 'Phnom Penh Toul Kork',
-    contact: '+855 12 345 678',
-    gender: 'Female',
-    relationship: 'Single',
     hobbies: [
       { name: 'Reading', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>' },
       { name: 'Cooking', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>' },
@@ -132,9 +130,6 @@ const profiles = ref([
     firstName: 'Michael',
     lastName: 'Chen',
     location: 'BKK1, Phnom Penh',
-    contact: '+855 98 765 432',
-    gender: 'Male',
-    relationship: 'Single',
     hobbies: [
       { name: 'Gaming', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><line x1="15" y1="13" x2="15.01" y2="13"></line><line x1="18" y1="11" x2="18.01" y2="11"></line><rect x="2" y="6" width="20" height="12" rx="2"></rect></svg>' },
       { name: 'Music', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>' },
@@ -148,9 +143,6 @@ const profiles = ref([
     firstName: 'Sarah',
     lastName: 'Jenkins',
     location: 'Tonle Bassac, Phnom Penh',
-    contact: '+855 87 654 321',
-    gender: 'Female',
-    relationship: 'Single',
     hobbies: [
       { name: 'Art', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>' },
       { name: 'Yoga', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></svg>' },
@@ -158,34 +150,19 @@ const profiles = ref([
     ],
     image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=800&q=80'
   }
-])
+]
 
+const profiles = ref(DEMO_DATA ? SAMPLE_PROFILES : [])
 const currentIndex = ref(0)
-const currentProfile = computed(() => profiles.value[currentIndex.value])
+const currentProfile = computed(() => profiles.value[currentIndex.value] || null)
 
 const nextProfile = () => {
   currentIndex.value = (currentIndex.value + 1) % profiles.value.length
 }
 
-const requestRoommate = async () => {
-  const target = currentProfile.value
-  triggerToast(`Roommate request sent to ${target.name}!`)
-  
-  try {
-    await addDoc(collection(db, 'roommate_requests'), {
-      senderId: auth.currentUser?.uid || 'guest_user',
-      senderName: auth.currentUser?.displayName || 'Resident',
-      senderEmail: auth.currentUser?.email || '',
-      targetId: target.id,
-      targetName: target.name,
-      targetLocation: target.location,
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    })
-  } catch (err) {
-    console.warn('Roommate request Firestore notice:', err)
-  }
-
+// Sample people cannot receive anything, so nothing is sent or saved
+const requestRoommate = () => {
+  triggerToast('This is a sample profile, so no request was sent.')
   nextProfile()
 }
 </script>
@@ -204,6 +181,29 @@ const requestRoommate = async () => {
   background: #fff;
   color: #2A2421;
 }
+
+.roommate-empty {
+  margin: auto;
+  max-width: 420px;
+  padding: 32px 24px;
+  text-align: center;
+}
+.roommate-empty p { margin-bottom: 8px; color: #6B5D5D; }
+.roommate-empty-actions { display: flex; gap: 12px; margin-top: 20px; }
+.roommate-empty-actions button { padding: 0 20px; }
+
+.sample-profile-tag,
+.sample-photo-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 50px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.sample-profile-tag { margin: -8px 0 20px; }
+.sample-photo-tag { position: absolute; left: 16px; bottom: 16px; z-index: 2; }
 
 /* ── LEFT COLUMN ── */
 .details-panel {
