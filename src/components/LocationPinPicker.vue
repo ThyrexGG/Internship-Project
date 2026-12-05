@@ -8,7 +8,7 @@
     </div>
     <div ref="mapEl" class="pin-map" aria-label="Map: click to place the listing pin"></div>
     <p class="pin-hint" role="status" aria-live="polite">
-      <template v-if="message">{{ message }} </template>
+      <span v-if="message" class="pin-message">{{ message }}</span>
       <template v-if="modelValue">Pin: {{ modelValue.lat }}, {{ modelValue.lng }}. Drag it or click the map to adjust.</template>
       <template v-else>Click the map to place a pin on the property.</template>
     </p>
@@ -143,6 +143,10 @@ onBeforeUnmount(() => {
   margin: 6px 0 0;
   font-size: 0.78rem;
   color: #6B5D5D;
+}
+
+.pin-message {
+  display: block;
 }
 
 .pin-map :deep(.hs-map-pin) {
