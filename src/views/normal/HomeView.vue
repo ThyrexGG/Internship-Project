@@ -704,33 +704,16 @@
                     <polyline points="9 22 9 12 15 12 15 22"/>
                   </svg>
                   Rentals
-                  <span class="rental-sidebar-tag">Active</span>
-                </li>
-                <li class="sidebar-item" :class="{active: activeSettingsTab === 'notification'}" @click="activeSettingsTab = 'notification'">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
-                  Notification
                 </li>
               </ul>
             </div>
 
             <div class="sidebar-section">
-              <h3>Who can see your content</h3>
+              <h3>Security</h3>
               <ul class="sidebar-menu">
                 <li class="sidebar-item" :class="{active: activeSettingsTab === 'security'}" @click="activeSettingsTab = 'security'">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                   Password & Security
-                </li>
-                <li class="sidebar-item" :class="{active: activeSettingsTab === 'block'}" @click="activeSettingsTab = 'block'">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                  Block
-                </li>
-                <li class="sidebar-item" :class="{active: activeSettingsTab === 'location'}" @click="activeSettingsTab = 'location'">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                  Location
-                </li>
-                <li class="sidebar-item" :class="{active: activeSettingsTab === 'visibility' || activeSettingsTab === 'public'}" @click="activeSettingsTab = 'visibility'">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-                  How public see you
                 </li>
               </ul>
             </div>
@@ -944,195 +927,41 @@
               />
             </template>
 
-            <template v-else-if="activeSettingsTab === 'notification'">
-              <h1 class="main-title">Push Notifications</h1>
-              
-              <div class="notification-setting-group">
-                <h3 class="minor-title">Pause all</h3>
-                <div class="setting-row">
-                  <span>Pause all</span>
-                  <label class="toggle-switch">
-                    <input type="checkbox">
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="notification-setting-group">
-                <h3 class="minor-title">Like</h3>
-                <div class="radio-group">
-                  <label class="radio-label"><input type="radio" name="like" value="off"> Off</label>
-                  <label class="radio-label"><input type="radio" name="like" value="friends" checked> Friends</label>
-                  <label class="radio-label"><input type="radio" name="like" value="everyone"> Everyone</label>
-                </div>
-              </div>
-
-              <div class="notification-setting-group">
-                <h3 class="minor-title">Comments</h3>
-                <div class="radio-group">
-                  <label class="radio-label"><input type="radio" name="comment" value="off"> Off</label>
-                  <label class="radio-label"><input type="radio" name="comment" value="friends" checked> Friends</label>
-                  <label class="radio-label"><input type="radio" name="comment" value="everyone"> Everyone</label>
-                </div>
-              </div>
-
-              <div class="notification-setting-group">
-                <h3 class="minor-title">Follow</h3>
-                <div class="radio-group">
-                  <label class="radio-label"><input type="radio" name="follow" value="off"> Off</label>
-                  <label class="radio-label"><input type="radio" name="follow" value="everyone" checked> Everyone</label>
-                </div>
-              </div>
-
-              <div class="notification-setting-group">
-                <h3 class="minor-title">Message Request</h3>
-                <div class="radio-group">
-                  <label class="radio-label"><input type="radio" name="msg" value="off"> Off</label>
-                  <label class="radio-label"><input type="radio" name="msg" value="everyone" checked> Everyone</label>
-                </div>
-              </div>
-            </template>
-
             <template v-else-if="activeSettingsTab === 'security'">
               <h1 class="main-title">Password & Security</h1>
-              
+
               <h2 class="minor-title" style="margin-top: 24px;">Login & Recovery</h2>
               <div class="settings-list-group">
-                <div class="settings-list-item">
-                  <div class="list-item-text">Change password</div>
-                  <div class="list-item-arrow">›</div>
-                </div>
-                <div class="settings-list-item">
-                  <div class="list-item-text">Two-factor authentication</div>
-                  <div class="list-item-arrow">›</div>
-                </div>
-              </div>
-
-              <h2 class="minor-title" style="margin-top: 32px;">Security Check</h2>
-              <div class="settings-list-group">
-                <div class="settings-list-item">
-                  <div class="list-item-text">Where you login</div>
-                  <div class="list-item-arrow">›</div>
-                </div>
-                <div class="settings-list-item">
-                  <div class="list-item-text">Recent email</div>
+                <div class="settings-list-item" role="button" tabindex="0" @click="sendPasswordEmail" @keydown.enter="sendPasswordEmail">
+                  <div class="list-item-text">Change password (we email you a link)</div>
                   <div class="list-item-arrow">›</div>
                 </div>
               </div>
 
               <h2 class="minor-title" style="margin-top: 32px;">Account Verification</h2>
               <div class="settings-list-group">
-                <div class="settings-list-item" @click="$router.push('/verify-account')">
+                <div class="settings-list-item" role="button" tabindex="0" @click="$router.push('/verify-account')" @keydown.enter="$router.push('/verify-account')">
                   <div class="list-item-text">Verify Identity</div>
                   <div class="list-item-arrow">›</div>
                 </div>
               </div>
             </template>
 
-            <template v-else-if="activeSettingsTab === 'block'">
-              <h1 class="main-title">Blocked Users</h1>
-              <p style="color: #666; font-size: 0.95rem; margin-bottom: 24px;">Manage the people you have blocked. They cannot see your profile or message you.</p>
-              
-              <div class="settings-list-group">
-                <!-- Mock Data Item -->
-                <div class="settings-list-item" style="cursor: default;">
-                  <div style="display: flex; align-items: center; gap: 12px;">
-                    <img src="https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=50&q=80" alt="Blocked User" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" />
-                    <div class="list-item-text">Dave Rim</div>
-                  </div>
-                  <button class="btn-outline" style="padding: 6px 12px; font-size: 0.85rem;">Unblock</button>
-                </div>
-              </div>
-            </template>
-
-            <template v-else-if="activeSettingsTab === 'location'">
-              <h1 class="main-title">Location Settings</h1>
-              <p style="color: #666; font-size: 0.95rem; margin-bottom: 24px;">Manage your location preferences and visibility.</p>
-              
-              <div class="notification-setting-group">
-                <div class="setting-row">
-                  <span>Share precise location</span>
-                  <label class="toggle-switch">
-                    <input type="checkbox" checked>
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-                <p style="font-size: 0.85rem; color: #888; margin-top: -8px; margin-bottom: 24px;">Allows roommates to see your exact location on the map.</p>
-              </div>
-
-              <h2 class="minor-title">Current Region</h2>
-              <div class="form-group" style="max-width: 500px;">
-                <div class="input-wrapper with-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" /></svg>
-                  <input type="text" value="Phnom Penh, Cambodia" readonly style="background: #f9f9f9; cursor: not-allowed;" />
-                </div>
-              </div>
-            </template>
-
-            <template v-else-if="activeSettingsTab === 'visibility' || activeSettingsTab === 'public'">
-              <h1 class="main-title">How public see you</h1>
-              <p style="color: #666; font-size: 0.95rem; margin-bottom: 24px;">Control your privacy and online visibility.</p>
-              
-              <div class="notification-setting-group">
-                <h3 class="minor-title">Profile Visibility</h3>
-                <div class="radio-group">
-                  <label class="radio-label"><input type="radio" name="visibility" value="public" checked> Public (Everyone)</label>
-                  <label class="radio-label"><input type="radio" name="visibility" value="registered"> Registered Users Only</label>
-                  <label class="radio-label"><input type="radio" name="visibility" value="private"> Private (Only connected roommates)</label>
-                </div>
-              </div>
-
-              <div class="notification-setting-group" style="margin-top: 32px;">
-                <h3 class="minor-title">Activity</h3>
-                <div class="setting-row">
-                  <span>Show online status</span>
-                  <label class="toggle-switch">
-                    <input type="checkbox" checked>
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-                <div class="setting-row">
-                  <span>Show read receipts</span>
-                  <label class="toggle-switch">
-                    <input type="checkbox" checked>
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-                <div class="setting-row">
-                  <span>Allow search engine indexing</span>
-                  <label class="toggle-switch">
-                    <input type="checkbox">
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-              </div>
-            </template>
-
             <template v-else-if="activeSettingsTab === 'help'">
               <h1 class="main-title">Help & Support</h1>
-              
-              <div class="search-box" style="margin-bottom: 24px; max-width: 500px; border-radius: 12px; background: #fff; border: 1px solid #ccc; padding: 12px 16px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                <input type="text" placeholder="How can we help?" style="border: none; outline: none; background: transparent; width: 100%; font-size: 1rem; margin-left: 8px; font-family: inherit;" />
-              </div>
+              <p style="color: #666; font-size: 0.95rem; margin-bottom: 24px;">To report a listing, open it and press "Report this listing". HomeSweet does not take payments or hold deposits.</p>
 
-              <h2 class="minor-title">Quick Links</h2>
-              <div class="settings-list-group" style="margin-bottom: 24px;">
-                <div class="settings-list-item">
-                  <div class="list-item-text">Reporting a listing or user</div>
+              <h2 class="minor-title">Read</h2>
+              <div class="settings-list-group">
+                <div class="settings-list-item" role="button" tabindex="0" @click="$router.push('/terms')" @keydown.enter="$router.push('/terms')">
+                  <div class="list-item-text">Terms of Use</div>
                   <div class="list-item-arrow">›</div>
                 </div>
-                <div class="settings-list-item">
-                  <div class="list-item-text">Understanding fees and payments</div>
-                  <div class="list-item-arrow">›</div>
-                </div>
-                <div class="settings-list-item">
-                  <div class="list-item-text">Safety and guidelines</div>
+                <div class="settings-list-item" role="button" tabindex="0" @click="$router.push('/privacy')" @keydown.enter="$router.push('/privacy')">
+                  <div class="list-item-text">Privacy Policy</div>
                   <div class="list-item-arrow">›</div>
                 </div>
               </div>
-              
-              <button class="btn-dark" style="width: 100%; max-width: 500px; justify-content: center;">Contact Support</button>
             </template>
 
             <template v-else-if="activeSettingsTab === 'upgrade'">
@@ -1149,7 +978,7 @@
                       <div style="font-weight: 700; color: #fff;">Identity Verification</div>
                       <div style="font-size: 0.85rem; margin-top: 2px;">
                         <span v-if="userProfile.verificationStatus === 'verified'">Your account is verified.</span>
-                        <span v-else>Requires a verified HomeSweet account (valid Cambodian ID). <a href="#" @click.prevent="activeSettingsTab = 'status'" style="color: #fff; text-decoration: underline;">Verify Now</a></span>
+                        <span v-else>Optional for now: identity verification is a test that uses a demo ID. <a href="#" @click.prevent="activeSettingsTab = 'status'" style="color: #fff; text-decoration: underline;">Verify Now</a></span>
                       </div>
                     </div>
                   </div>
@@ -1157,7 +986,7 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     <div>
                       <div style="font-weight: 700; color: #fff;">Proof of Ownership or Management</div>
-                      <div style="font-size: 0.85rem; margin-top: 2px;">A property title deed (hard/soft title) or a signed management agreement is required before a listing can go live.</div>
+                      <div style="font-size: 0.85rem; margin-top: 2px;">An admin may ask for documents or a visit when checking a listing. Unchecked listings are shown as unchecked.</div>
                     </div>
                   </div>
                 </div>
@@ -1168,31 +997,16 @@
 
             <template v-else-if="activeSettingsTab === 'status'">
               <h1 class="main-title">Account Status</h1>
-              <p style="color: #666; font-size: 0.95rem; margin-bottom: 24px;">View your current standing and account health.</p>
 
-              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 16px; margin-bottom: 32px; max-width: 500px;">
-                <div style="background: #047857; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
-                </div>
-                <div>
-                  <h3 style="font-size: 1rem; color: #065f46; margin: 0 0 4px 0;">Active & Good Standing</h3>
-                  <p style="font-size: 0.85rem; color: #047857; margin: 0;">Your account meets all community guidelines.</p>
-                </div>
-              </div>
-
-              <h2 class="minor-title">Milestones</h2>
+              <h2 class="minor-title">Your account</h2>
               <div class="settings-list-group">
-                <div class="settings-list-item" style="cursor: default; background: #fafafa;">
-                  <div class="list-item-text" style="color: #666;">Account Created</div>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                <div class="settings-list-item" style="cursor: default;">
+                  <div class="list-item-text">Identity verification</div>
+                  <div class="list-item-arrow">{{ userProfile.verificationStatus || 'unverified' }}</div>
                 </div>
-                <div class="settings-list-item" style="cursor: default; background: #fafafa;">
-                  <div class="list-item-text" style="color: #666;">Identity Verified</div>
-                  <div class="list-item-arrow" style="font-size: 0.85rem; color: #111; background: #eee; padding: 4px 8px; border-radius: 4px;">Pending</div>
-                </div>
-                <div class="settings-list-item" style="cursor: default; background: #fafafa;">
-                  <div class="list-item-text" style="color: #666;">First Listing Uploaded</div>
-                  <div class="list-item-arrow" style="font-size: 0.85rem; color: #111; background: #eee; padding: 4px 8px; border-radius: 4px;">Pending</div>
+                <div class="settings-list-item" role="button" tabindex="0" @click="$router.push('/verify-account')" @keydown.enter="$router.push('/verify-account')">
+                  <div class="list-item-text">Open identity verification</div>
+                  <div class="list-item-arrow">›</div>
                 </div>
               </div>
             </template>
@@ -1438,6 +1252,7 @@ import RentalDashboard from '../../components/RentalDashboard.vue'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
 import { mergeListings, withinPrice } from '../../services/listingLookup'
 import { DEMO_DATA } from '../../config/demo'
+import { sendPasswordResetEmail } from 'firebase/auth'
 import { auth, db, storage } from '../../firebase'
 import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter, deleteField, arrayUnion, arrayRemove } from 'firebase/firestore'
 import { checkAge, MIN_AGE } from '../../config/legal'
@@ -1898,6 +1713,21 @@ function applyCrop() {
   )
 }
 
+async function sendPasswordEmail() {
+  const email = auth.currentUser?.email
+  if (!email) {
+    showHomeToast('Please sign in first.', 'error')
+    return
+  }
+  try {
+    await sendPasswordResetEmail(auth, email)
+    showHomeToast(`Password email sent to ${email}.`, 'success')
+  } catch (err) {
+    console.warn('Password email not sent:', err.code || err.message)
+    showHomeToast('The email could not be sent. Please try again later.', 'error')
+  }
+}
+
 async function saveProfileChanges() {
   const user = auth.currentUser;
   if (!user) return;
@@ -2267,6 +2097,12 @@ const discoverRoommates = ref([
   { id: 1, name: 'Yim Vatey', subtitle: 'Roommate', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&q=80', isFriend: false }
 ])
 
+if (!DEMO_DATA) {
+  discoverPeople.value = []
+  discoverPosts.value = []
+  discoverRoommates.value = []
+}
+
 const resetDiscoverSearch = () => {
   discoverSearchInput.value = ''
   discoverSearchActive.value = ''
@@ -2534,6 +2370,8 @@ const chats = ref({
   'David Pluash': [],
   'John N': []
 })
+
+if (!DEMO_DATA) chats.value = {}
 
 function findAvatarByName(name) {
   if (!name) return defaultAvatar

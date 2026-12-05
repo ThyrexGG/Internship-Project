@@ -619,6 +619,12 @@ function listenToUserChats() {
         conversations.value = merged
 
         const selectedId = selectedContact.value?.targetId || selectedContact.value?.id
+        // Nothing open yet (no one named in the link): show the newest conversation
+        if (!selectedId && liveChats.length) {
+          selectContact(liveChats[0])
+          mobileChatActive.value = false // phones stay on the list
+          return
+        }
         const liveMatch = liveChats.find(c => c.targetId === selectedId)
         if (liveMatch && selectedContact.value?.name !== liveMatch.name) {
           selectedContact.value = liveMatch
