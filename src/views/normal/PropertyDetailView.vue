@@ -574,21 +574,22 @@
             <div class="booking-calculation">
               <div class="calc-line">
                 <span>Monthly Rent</span>
-                <span>${{ property.price }}</span>
+                <span>{{ costs.rent === null ? NOT_PROVIDED : '$' + costs.rent }}</span>
               </div>
               <div class="calc-line">
-                <span>Security Deposit (Refundable)</span>
-                <span>${{ property.price }}</span>
+                <span>Security Deposit</span>
+                <span>{{ costs.deposit === null ? NOT_PROVIDED : '$' + costs.deposit }}</span>
               </div>
-              <div class="calc-line">
-                <span>Estimated Utilities</span>
-                <span>~$25</span>
+              <div v-for="fee in costs.fees" :key="fee.label" class="calc-line">
+                <span>{{ fee.label }}</span>
+                <span class="calc-fee">{{ fee.value || NOT_PROVIDED }}</span>
               </div>
               <div class="calc-divider"></div>
               <div class="calc-line total-line">
-                <span>Total Due at Signing</span>
-                <span class="total-amount">${{ property.price * 2 }}</span>
+                <span>Known costs at signing</span>
+                <span class="total-amount">{{ costs.total === null ? NOT_PROVIDED : '$' + costs.total }}</span>
               </div>
+              <p class="calc-note">{{ costs.note }}</p>
             </div>
 
             <!-- Action Buttons Stack (Preserving All Existing Functional Routes!) -->
@@ -780,6 +781,7 @@ import { useListing } from '../../composables/useListing'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import TrustBadge from '../../components/TrustBadge.vue'
 import { isSampleListing } from '../../services/trustScore'
+import { priceBreakdown, NOT_PROVIDED } from '../../services/pricing'
 import Panorama360Viewer from '../../components/Panorama360Viewer.vue'
 
 const route = useRoute()
@@ -787,6 +789,7 @@ const router = useRouter()
 const { property, status: listingStatus, reload } = useListing(route.params.id)
 
 const isSample = computed(() => isSampleListing(property.value))
+const costs = computed(() => priceBreakdown(property.value))
 const hasLandlordContact = computed(() => !!(property.value && (property.value.contactName || property.value.contactPhone || property.value.contactSocial)))
 
 // Images Array
@@ -2096,6 +2099,16 @@ const reviews = [
   font-weight: 600;
   color: var(--color-text-muted, #6B5D5D);
   margin-left: 4px;
+}
+
+.calc-line > span:last-child {
+  text-align: right;
+}
+
+.calc-note {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  color: #8C7E7E;
 }
 
 .booking-guarantee-tag {

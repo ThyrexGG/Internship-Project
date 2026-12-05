@@ -825,6 +825,26 @@
                 </div>
                 <div class="form-row">
                   <div class="form-group">
+                    <label>Security deposit ($)</label>
+                    <input type="number" v-model="newListingDeposit" class="form-input" min="0" placeholder="Optional. 0 if none" />
+                  </div>
+                  <div class="form-group">
+                    <label>Electricity rate</label>
+                    <input type="text" v-model="newListingElectricity" class="form-input" maxlength="80" placeholder="e.g. 1,000 riel per kWh" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Water rate</label>
+                    <input type="text" v-model="newListingWater" class="form-input" maxlength="80" placeholder="e.g. $5 per person a month" />
+                  </div>
+                  <div class="form-group">
+                    <label>Other fees</label>
+                    <input type="text" v-model="newListingOtherFees" class="form-input" maxlength="80" placeholder="e.g. Parking $10 a month" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
                     <label>Max Occupancy (Pax)</label>
                     <input type="text" v-model="newListingPax" class="form-input" placeholder="e.g. 2/4" />
                   </div>
@@ -1136,6 +1156,7 @@ import { properties } from '../../store.js'
 import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import { getCurrentCoordinates, reverseGeocodeCoordinates } from '../../services/locationService'
 import { toCoordinates } from '../../services/coordinates'
+import { toAmount, toFeeText } from '../../services/pricing'
 import LocationPinPicker from '../../components/LocationPinPicker.vue'
 import html2pdf from 'html2pdf.js'
 import { db, storage, auth } from '../../firebase.js'
@@ -1536,6 +1557,11 @@ const newListingLocation = ref('')
 // Map position chosen by the landlord: { lat, lng } or null. Never guessed.
 const newListingPin = ref(null)
 const newListingPrice = ref('')
+// Optional costs. Left empty they are saved as null and shown as "Not provided by landlord".
+const newListingDeposit = ref('')
+const newListingElectricity = ref('')
+const newListingWater = ref('')
+const newListingOtherFees = ref('')
 const newListingType = ref('Apartment')
 const newListingBedrooms = ref(1)
 const newListingBeds = ref(1)
@@ -1749,6 +1775,10 @@ async function publishListing() {
     const newProperty = {
       name: newListingName.value,
       price: Number(newListingPrice.value),
+      deposit: toAmount(newListingDeposit.value),
+      electricityRate: toFeeText(newListingElectricity.value),
+      waterRate: toFeeText(newListingWater.value),
+      otherFees: toFeeText(newListingOtherFees.value),
       type: newListingType.value,
       location: newListingLocation.value || 'Phnom Penh',
       lat: newListingPin.value.lat,
@@ -1790,6 +1820,10 @@ async function publishListing() {
     newListingLocation.value = ''
     newListingPin.value = null
     newListingPrice.value = ''
+    newListingDeposit.value = ''
+    newListingElectricity.value = ''
+    newListingWater.value = ''
+    newListingOtherFees.value = ''
     locationFeedbackMessage.value = ''
     newListingType.value = 'Apartment'
     newListingBedrooms.value = 1

@@ -495,12 +495,14 @@ interface PropertyDocument {
   lat: number;                       // Geolocation latitude (e.g. 11.5900)
   lng: number;                       // Geolocation longitude (e.g. 104.9300)
   price: number;                     // Monthly rent in USD ($)
-  deposit?: number;                  // Security deposit in USD ($)
+  deposit?: number | null;           // Security deposit in USD ($); null = not provided
+  electricityRate?: string | null;   // Landlord's own words, e.g. "1,000 riel per kWh"
+  waterRate?: string | null;
+  otherFees?: string | null;
   period: 'Short-term' | 'Long-term';// Minimum lease requirement
   beds: number;                      // Number of bedrooms
   baths: number;                     // Number of bathrooms
   sqft: number;                      // Living space in square meters / sqft
-  match?: number;                    // Algorithmic compatibility rating (%)
   rating: number;                    // Average review score (e.g. 4.9)
   amenities: string[];               // ['wifi', 'kitchen', 'ac', 'pool', 'parking', 'washer']
   images: string[];                  // Array of image URLs (Cloud Storage or local)

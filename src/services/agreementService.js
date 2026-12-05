@@ -3,6 +3,8 @@
  * Lifecycle: draft -> pending_landlord -> pending_tenant -> active -> completed (or cancelled)
  */
 
+import { toAmount } from './pricing.js'
+
 export const AGREEMENT_STATUS = Object.freeze({
   DRAFT: 'draft',
   PENDING_LANDLORD: 'pending_landlord',
@@ -52,8 +54,9 @@ export function createNormalizedAgreement(data = {}) {
     propertyId: data.propertyId || null,
     propertyName: data.propertyName || '',
     propertyAddress: data.propertyAddress || '',
-    monthlyRent: Number(data.monthlyRent) || 200,
-    depositAmount: Number(data.depositAmount) || 400,
+    // Amounts nobody agreed to stay null
+    monthlyRent: toAmount(data.monthlyRent),
+    depositAmount: toAmount(data.depositAmount),
     startDate: data.startDate || '2026-09-15',
     endDate: data.endDate || '2027-09-15',
     leaseDuration: data.leaseDuration || '12 months',
@@ -66,7 +69,7 @@ export function createNormalizedAgreement(data = {}) {
     metadata: {
       occupants: data.occupants || 1,
       petsAllowed: data.petsAllowed || false,
-      utilitiesIncluded: data.utilitiesIncluded || ['WiFi', 'Trash Collection']
+      utilitiesIncluded: data.utilitiesIncluded || []
     },
     createdAt: data.createdAt || now,
     updatedAt: now
