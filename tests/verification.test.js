@@ -1,9 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildVerificationRequest, reviewableRequest, storedImage, livenessLabel } from '../src/services/verification.js'
+import { buildVerificationRequest, reviewableRequest, storedImage, livenessLabel, verificationGate } from '../src/services/verification.js'
 
 const user = { uid: 'test-uid-1' }
 const now = new Date('2026-12-06T00:00:00Z')
+
+test('only people without a pending or approved request start the check', () => {
+  assert.equal(verificationGate('pending'), 'pending')
+  assert.equal(verificationGate('verified'), 'verified')
+  assert.equal(verificationGate('rejected'), 'rejected')
+  assert.equal(verificationGate('unverified'), 'start')
+  assert.equal(verificationGate(undefined), 'start')
+})
 
 test('nobody signed in means no request', () => {
   assert.equal(buildVerificationRequest({ user: null, kycMode: 'test' }), null)

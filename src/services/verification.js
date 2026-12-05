@@ -17,6 +17,15 @@ const text = (value) => {
   return s && !INVENTED.includes(s) ? s : null
 }
 
+/**
+ * What the verification page should do for a user's saved status:
+ * 'pending' and 'verified' only show the status, 'rejected' may try again, anything else starts.
+ */
+export function verificationGate(status) {
+  if (status === 'pending' || status === 'verified') return status
+  return status === 'rejected' ? 'rejected' : 'start'
+}
+
 /** The address of a picture we really hold, or null. */
 export function storedImage(url) {
   const s = String(url || '').trim()

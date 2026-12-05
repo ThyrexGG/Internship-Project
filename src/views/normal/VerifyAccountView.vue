@@ -1,7 +1,7 @@
 <template>
   <div class="verification-split-page">
     <!-- Consent / mode gate: nothing in the wizard is reachable until this is cleared -->
-    <div v-if="KYC_MODE === 'off' || authState !== 'signedIn' || !consentGiven" class="kyc-gate" role="dialog" aria-modal="true" aria-labelledby="kyc-gate-title">
+    <div v-if="KYC_MODE === 'off' || authState !== 'signedIn' || alreadySubmitted || !consentGiven" class="kyc-gate" role="dialog" aria-modal="true" aria-labelledby="kyc-gate-title">
       <div class="kyc-gate-card">
         <template v-if="KYC_MODE === 'off'">
           <h2 id="kyc-gate-title">Identity verification is paused</h2>
@@ -27,6 +27,22 @@
           </div>
         </template>
 
+        <template v-else-if="reviewState === 'pending'">
+          <h2 id="kyc-gate-title">Your request is waiting for review</h2>
+          <p>You have already sent a verification request, so there is nothing more to do for now.</p>
+          <div class="kyc-gate-actions">
+            <button type="button" class="kyc-gate-btn primary" @click="router.push('/home')">Back to home</button>
+          </div>
+        </template>
+
+        <template v-else-if="reviewState === 'verified'">
+          <h2 id="kyc-gate-title">Your account is verified</h2>
+          <p>You do not need to verify again.</p>
+          <div class="kyc-gate-actions">
+            <button type="button" class="kyc-gate-btn primary" @click="router.push('/home')">Back to home</button>
+          </div>
+        </template>
+
         <template v-else>
           <span class="kyc-gate-tag" :class="KYC_MODE">{{ KYC_MODE === 'test' ? 'Test mode' : 'Identity verification' }}</span>
           <h2 id="kyc-gate-title">
@@ -46,6 +62,10 @@
             <li><strong>How long:</strong> deleted within 30 days of the decision.</li>
             <li>You can say no and keep using HomeSweet, and you can withdraw consent later.</li>
           </ul>
+
+          <p v-if="reviewState === 'rejected'" class="submit-error" role="status">
+            Your last request was not approved. {{ rejectionReason || 'No reason was given.' }} You can try again.
+          </p>
 
           <label class="kyc-gate-check">
             <input type="checkbox" v-model="attest" />
@@ -250,7 +270,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import * as faceapi from 'face-api.js'
 import { auth, db } from '../../firebase'
@@ -263,7 +283,7 @@ import FaceMatchStep from '../../components/verification/FaceMatchStep.vue'
 import LivenessScanStep from '../../components/verification/LivenessScanStep.vue'
 import SuccessStep from '../../components/verification/SuccessStep.vue'
 import { KYC_MODE, buildConsentRecord } from '../../config/legal'
-import { buildVerificationRequest } from '../../services/verification'
+import { buildVerificationRequest, verificationGate } from '../../services/verification'
 
 const router = useRouter()
 const isDevBuild = process.env.NODE_ENV !== 'production'
@@ -300,6 +320,11 @@ const isSubmitting = ref(false)
 const submitError = ref('')
 let stopAuthWatch = null
 
+// The saved review status: 'start', 'pending', 'verified' or 'rejected'
+const reviewState = ref('start')
+const rejectionReason = ref('')
+const alreadySubmitted = computed(() => reviewState.value === 'pending' || reviewState.value === 'verified')
+
 onMounted(async () => {
   document.body.style.overflow = 'initial'
   const appEl = document.getElementById('app')
@@ -309,8 +334,22 @@ onMounted(async () => {
   }
 
   // Verification is only for signed-in accounts
-  stopAuthWatch = onAuthStateChanged(auth, (user) => {
-    authState.value = user ? 'signedIn' : 'signedOut'
+  stopAuthWatch = onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      authState.value = 'signedOut'
+      return
+    }
+    authState.value = 'checking'
+    try {
+      const snap = await getDoc(doc(db, 'users', user.uid))
+      const data = snap.exists() ? snap.data() : {}
+      reviewState.value = verificationGate(data.verificationStatus)
+      rejectionReason.value = data.verificationRejectionReason || ''
+    } catch (statusErr) {
+      console.warn('Could not read the verification status:', statusErr)
+      reviewState.value = 'start'
+    }
+    authState.value = 'signedIn'
   })
 
   try {
