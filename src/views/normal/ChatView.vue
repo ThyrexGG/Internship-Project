@@ -69,6 +69,10 @@
             <span class="conv-time">{{ conv.time }}</span>
           </div>
 
+          <p v-if="!userSearchQuery && !conversations.length" class="conversations-empty-state">
+            {{ currentAuthUser ? 'No conversations yet. Open a listing and press Chat Host, or search for a member above.' : 'Sign in to see your messages.' }}
+          </p>
+
           <!-- New People Found (not yet in conversations) -->
           <template v-if="userSearchQuery && searchedNewUsers.length > 0">
             <div class="conversations-section-label">Start a new conversation</div>
@@ -611,7 +615,7 @@ function listenToUserChats() {
 
         // Merge live chats with default contacts avoiding duplicates
         const merged = [...liveChats]
-        defaultContacts.forEach(dc => {
+        ;(DEMO_DATA ? defaultContacts : []).forEach(dc => {
           if (!merged.some(c => c.targetId === dc.targetId || c.name.toLowerCase() === dc.name.toLowerCase())) {
             merged.push(dc)
           }
