@@ -223,6 +223,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LEGAL_VERSION, LEGAL_UPDATED } from '../../config/legal'
+import { auth } from '../../firebase'
 import PrivacyHighlights from '../../components/PrivacyHighlights.vue'
 
 const route = useRoute()
@@ -240,9 +241,11 @@ function jumpTo(id) {
   el.focus({ preventScroll: true })
 }
 
-function goBack() {
-  if (window.history.length > 1) router.back()
-  else router.push('/home')
+async function goBack() {
+  // Go back only within the app. The login page opens this one in a new tab, which has no history.
+  if (window.history.state?.back) return router.back()
+  await auth.authStateReady()
+  router.push(auth.currentUser ? '/home' : '/login')
 }
 </script>
 

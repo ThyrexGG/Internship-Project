@@ -23,9 +23,16 @@
         <span v-else-if="livenessStage === 'lookDown'">Now look down slightly</span>
         <span v-else-if="livenessStage === 'processing'">Processing scan...</span>
         <span v-else-if="livenessStage === 'done'">Liveness scan complete!</span>
+        <span v-else-if="livenessStage === 'timeout'">Time is up. Sending for manual review…</span>
         <span v-else>Follow the interactive instructions</span>
       </p>
     </div>
+
+    <p v-if="problem" class="liveness-problem" role="alert">{{ problem }} You can still send your request for manual review.</p>
+    <p v-else class="liveness-help">
+      Face the camera in good light with your whole face in the oval. Turn your head slowly and hold it for a moment.
+      <span v-if="secondsLeft !== null"> Time left: {{ secondsLeft }} s.</span>
+    </p>
 
     <!-- Video Stream Container with Center Oval Cutout -->
     <div class="camera-stream-wrapper" :class="{ 'flash-success': livenessFlash }">
@@ -57,7 +64,7 @@
     <button 
       type="button" 
       class="btn-primary-action" 
-      :disabled="isCompleting"
+      :disabled="isCompleting || livenessStage === 'timeout'"
       @click="handleCompleteAndGoToAccount"
     >
       {{ isCompleting ? 'Sending…' : (livenessStage === 'done' ? 'Complete & Go to Account' : 'Skip and send for manual review') }}
@@ -69,8 +76,13 @@
 /* global defineEmits */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import * as faceapi from 'face-api.js'
+import { turnDetected, LIVENESS_TIMEOUT_SECONDS } from '../../services/liveness'
 
 const emit = defineEmits(['complete'])
+
+// The small detector is much faster than SSD MobileNet, which matters on phones
+const DETECTOR = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
+const FRAME_PAUSE_MS = 150
 
 const videoElement = ref(null)
 const isCameraActive = ref(false)
@@ -79,6 +91,8 @@ const livenessStage = ref('turnRight')
 const isFaceInFrame = ref(true)
 const livenessFlash = ref(false)
 const isCompleting = ref(false)
+const problem = ref('')
+const secondsLeft = ref(null)
 
 const availableCameras = ref([])
 const selectedCameraId = ref('')
@@ -86,10 +100,16 @@ const selectedCameraId = ref('')
 let mediaStream = null
 let livenessLoopRunning = false
 let missingFaceFrames = 0
+let failedFrames = 0
+let countdown = null
+let isGone = false
+const timers = []
+
+const later = (fn, ms) => timers.push(setTimeout(fn, ms))
 
 onMounted(async () => {
   await populateCameras()
-  setTimeout(() => {
+  later(() => {
     if (!isCameraActive.value) {
       startCamera()
     }
@@ -97,7 +117,9 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  isGone = true
   stopCamera()
+  timers.forEach(clearTimeout)
 })
 
 async function populateCameras() {
@@ -116,18 +138,26 @@ async function populateCameras() {
 
 function triggerLivenessFlash() {
   livenessFlash.value = true
-  setTimeout(() => {
+  later(() => {
     livenessFlash.value = false
   }, 500)
 }
 
 async function startCamera() {
   try {
+    await faceapi.nets.tinyFaceDetector.loadFromUri('/models')
+  } catch (err) {
+    console.warn("Face detector did not load:", err)
+    problem.value = 'The face check could not load.'
+    return
+  }
+  try {
     let constraints = { video: true }
     if (selectedCameraId.value) {
       constraints = { video: { deviceId: { exact: selectedCameraId.value } } }
     }
     mediaStream = await navigator.mediaDevices.getUserMedia(constraints)
+    if (isGone) return stopCamera()
     await populateCameras()
 
     if (videoElement.value) {
@@ -137,17 +167,20 @@ async function startCamera() {
         videoElement.value.play()
         livenessStage.value = 'turnRight'
         livenessMsg.value = "Slowly turn head to the right"
+        startCountdown()
         startLivenessLoop()
       }
     }
   } catch (err) {
-    console.warn("Camera start failed, operating in test mode:", err)
+    console.warn("Camera start failed:", err)
     isCameraActive.value = false
+    problem.value = 'The camera is not available.'
   }
 }
 
 function stopCamera() {
   stopLivenessLoop()
+  stopCountdown()
   if (mediaStream) {
     mediaStream.getTracks().forEach(track => track.stop())
     mediaStream = null
@@ -155,12 +188,34 @@ function stopCamera() {
   isCameraActive.value = false
 }
 
+function startCountdown() {
+  stopCountdown()
+  secondsLeft.value = LIVENESS_TIMEOUT_SECONDS
+  countdown = setInterval(() => {
+    secondsLeft.value -= 1
+    if (secondsLeft.value <= 0) timeOut()
+  }, 1000)
+}
+
+function stopCountdown() {
+  clearInterval(countdown)
+  countdown = null
+  secondsLeft.value = null
+}
+
+// Not finished in time: send it to a reviewer, marked as not passed
+function timeOut() {
+  stopCamera()
+  livenessStage.value = 'timeout'
+  later(() => finish(false), 2500)
+}
+
 function startLivenessLoop() {
   livenessLoopRunning = true
   const loop = async () => {
     if (!livenessLoopRunning) return
     await analyzeLiveness()
-    requestAnimationFrame(loop)
+    later(loop, FRAME_PAUSE_MS)
   }
   loop()
 }
@@ -169,58 +224,53 @@ function stopLivenessLoop() {
   livenessLoopRunning = false
 }
 
+function nextStage(stage, message) {
+  triggerLivenessFlash()
+  livenessStage.value = 'processing'
+  later(() => {
+    if (livenessStage.value !== 'processing') return
+    livenessStage.value = stage
+    livenessMsg.value = message
+    if (stage === 'done') stopCountdown()
+  }, 1500)
+}
+
 async function analyzeLiveness() {
   if (!videoElement.value || !isCameraActive.value) return
 
   try {
-    const detection = await faceapi.detectSingleFace(videoElement.value).withFaceLandmarks()
+    const detection = await faceapi.detectSingleFace(videoElement.value, DETECTOR).withFaceLandmarks()
+    // The camera may have been stopped while this frame was being read
+    if (!livenessLoopRunning) return
+    failedFrames = 0
 
-    if (detection) {
-      missingFaceFrames = 0
-      isFaceInFrame.value = true
-      const landmarks = detection.landmarks
-      const positions = landmarks.positions
-      const noseTip = positions[30]
-      const leftJaw = positions[0]
-      const rightJaw = positions[16]
-      const distL = noseTip.x - leftJaw.x
-      const distR = rightJaw.x - noseTip.x
-
-      if (livenessStage.value === 'turnRight') {
-        if (distR > 0 && distL / distR < 0.7) {
-          triggerLivenessFlash()
-          livenessStage.value = 'processing'
-          setTimeout(() => {
-            livenessStage.value = 'turnLeft'
-            livenessMsg.value = "Now turn head to the left"
-          }, 1500)
-        }
-      } else if (livenessStage.value === 'turnLeft') {
-        if (distR > 0 && distL / distR > 1.4) {
-          triggerLivenessFlash()
-          livenessStage.value = 'processing'
-          setTimeout(() => {
-            livenessStage.value = 'done'
-            livenessMsg.value = "Liveness scan complete!"
-          }, 1500)
-        }
-      }
-    } else {
+    if (!detection) {
       missingFaceFrames++
-      if (missingFaceFrames > 15) {
-        isFaceInFrame.value = false
-      }
+      if (missingFaceFrames > 5) isFaceInFrame.value = false
+      return
+    }
+    missingFaceFrames = 0
+    isFaceInFrame.value = true
+
+    if (turnDetected(livenessStage.value, detection.landmarks.positions)) {
+      if (livenessStage.value === 'turnRight') nextStage('turnLeft', "Now turn head to the left")
+      else nextStage('done', "Liveness scan complete!")
     }
   } catch (err) {
-    // Graceful landmark check
+    console.warn('Face check frame failed:', err)
+    if (++failedFrames === 5) problem.value = 'The face check is not working on this device.'
   }
 }
 
-function handleCompleteAndGoToAccount() {
+function finish(livenessPassed) {
+  if (isCompleting.value || isGone) return
   isCompleting.value = true
-  const livenessPassed = livenessStage.value === 'done'
   stopCamera()
   emit('complete', { livenessPassed })
+}
+
+function handleCompleteAndGoToAccount() {
+  finish(livenessStage.value === 'done')
 }
 </script>
 
@@ -292,6 +342,19 @@ function handleCompleteAndGoToAccount() {
 
 .text-verified {
   color: #15803D !important;
+}
+
+.liveness-help,
+.liveness-problem {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-align: center;
+  color: #6B5D5D;
+}
+
+.liveness-problem {
+  color: #991b1b;
 }
 
 /* Stream Wrapper */

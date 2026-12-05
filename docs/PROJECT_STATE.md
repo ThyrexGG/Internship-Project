@@ -122,6 +122,7 @@ Internship-Project-main/
 │   ├── examples/                     # KYC validation test examples (id_good, selfie_good, etc.)
 │   ├── homesweet/                    # Standardized high-res property catalog photography
 │   └── models/                       # face-api.js pre-trained neural network weights & manifests
+│       ├── tiny_face_detector_model-* # Fast face detection for the live head-turn check
 │       ├── ssd_mobilenetv1_model-*   # Face detection weights
 │       ├── face_landmark_68_model-*  # 68-point landmark detector weights
 │       └── face_recognition_model-*  # 128D facial recognition descriptor weights
@@ -347,7 +348,8 @@ The identity verification pipeline (`src/views/normal/VerifyAccountView.vue` and
 - Enforces an automated threshold requirement (> 80%) before allowing progression.
 
 #### Step 4: Interactive Liveness Challenge (`LivenessScanStep.vue`)
-- Activates the device webcam in real-time within a guide oval.
+- Activates the device webcam in real-time within a guide oval and uses the small face detector.
+- Has a 45-second limit; if the turns are not detected the request goes to manual review with `livenessPassed: false`.
 - Issues dynamic, anti-spoofing micro-challenges to detect photo/screen replay fraud:
   - Detection of head rotation (Left / Right) by tracking nose bridge displacement relative to eye corners.
   - Eye blink detection via eye aspect ratio (EAR) analysis.

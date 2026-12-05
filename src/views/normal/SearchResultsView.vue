@@ -481,6 +481,13 @@
             </button>
           </div>
 
+          <button type="button" class="btn-show-list" @click="toggleFullScreenMap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+            </svg>
+            Show room list ({{ filteredProperties.length }})
+          </button>
+
           <!-- Focus Shade Layer on Map (active when user is viewing a house) -->
           <transition name="fade-shade">
             <div 
@@ -2488,6 +2495,28 @@ watch(filteredProperties, () => {
 
 .btn-floating-filter:hover {
   background: #f8fafc;
+}
+
+.btn-show-list {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 50px;
+  background: #5C4E4E;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(42, 36, 33, 0.3);
 }
 
 .btn-floating-square {

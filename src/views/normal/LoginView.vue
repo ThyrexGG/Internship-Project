@@ -286,18 +286,6 @@
               </svg>
               Google
             </button>
-            <button class="btn-social" @click="handleSocial('apple')">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51c1.54-.06 2.84.88 3.99.88 1.11 0 2.79-.87 4.3-.87 2.22 0 4.29 1.37 5.29 3.44-.23.14-2.29 1.31-2.27 4.04.02 2.18 1.97 2.98 2.26 3.08-.11.4-.74 2.59-2.6 4.09"/>
-              </svg>
-              Apple
-            </button>
-            <button class="btn-social" @click="handleSocial('facebook')">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="#1877F2">
-                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-              </svg>
-              Facebook
-            </button>
           </div>
         </div>
 
@@ -612,8 +600,6 @@ async function handleSocial(provider) {
         showToast(error.message, 'error')
       }
     }
-  } else {
-    showToast(`${provider.charAt(0).toUpperCase() + provider.slice(1)} login coming soon!`, 'info')
   }
 }
 
