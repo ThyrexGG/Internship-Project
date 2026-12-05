@@ -1671,7 +1671,6 @@ async function approveVerification(item) {
     if (item.userId && !item.sample) {
       await setDoc(doc(db, 'users', item.userId), {
         verificationStatus: 'verified',
-        ...(item.idNumber ? { idNumber: item.idNumber } : {}),
         verifiedAt: item.reviewedAt
       }, { merge: true })
     }

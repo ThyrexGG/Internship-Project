@@ -472,7 +472,6 @@ interface UserDocument {
   role: 'resident' | 'landlord' | 'admin'; // Authorization role
   verificationStatus: 'unverified' | 'pending' | 'verified' | 'rejected';
   verificationRequestId?: string;    // Reference to verification_requests doc
-  idNumber?: string;                 // National ID or Passport number
   phoneNumber?: string;              // Contact number
   profilePicUrl?: string;            // Cloud Storage URL
   bio?: string;                      // Personal introduction
