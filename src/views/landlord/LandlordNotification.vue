@@ -117,11 +117,11 @@
           <div class="profile-card-layout">
             <div class="profile-hero-mini">
               <div class="profile-avatar-wrapper-mini">
-                <img :src="landlordProfile.avatar" alt="Avatar" />
+                <img v-if="landlordProfile.avatar" :src="landlordProfile.avatar" alt="Avatar" />
+                <span v-else class="landlord-initial" aria-hidden="true">{{ (landlordProfile.firstName || '?').charAt(0).toUpperCase() }}</span>
               </div>
               <div class="profile-hero-info">
                 <h3>{{ landlordProfile.firstName }} {{ landlordProfile.lastName }}</h3>
-                <span class="badge-premium">{{ landlordProfile.tier }}</span>
               </div>
             </div>
 
@@ -137,19 +137,15 @@
               </div>
               <div class="profile-detail-item">
                 <label>Email</label>
-                <input type="email" v-model="landlordProfile.email" class="profile-input" :disabled="!isEditingProfile" />
+                <input type="email" v-model="landlordProfile.email" class="profile-input" disabled />
               </div>
               <div class="profile-detail-item">
                 <label>Phone Number</label>
                 <input type="text" v-model="landlordProfile.phone" class="profile-input" :disabled="!isEditingProfile" />
               </div>
               <div class="profile-detail-item">
-                <label>Office Address</label>
+                <label>Address</label>
                 <input type="text" v-model="landlordProfile.address" class="profile-input" :disabled="!isEditingProfile" />
-              </div>
-              <div class="profile-detail-item">
-                <label>Business License</label>
-                <input type="text" v-model="landlordProfile.license" class="profile-input" :disabled="!isEditingProfile" />
               </div>
             </div>
             <div class="profile-actions-row">
@@ -171,7 +167,7 @@
                 <path d="M19 12H5M12 5l-7 7 7 7"/>
               </svg>
             </button>
-            <h2 class="page-title">{{ selectedNotif ? (selectedNotif === 'booking-1' ? 'New Booking Request' : 'Payment Details') : 'Notification' }}</h2>
+            <h2 class="page-title">{{ selectedNotif ? (currentNotification?.title || 'Notification') : 'Notification' }}</h2>
           </div>
 
           <!-- Tabs (mockup style) -->
@@ -361,6 +357,37 @@
             </div>
           </div>
 
+          <!-- A real rental or roommate application -->
+          <div class="notif-card" v-else-if="currentNotification?.applicationId">
+            <div class="notif-header">
+              <div class="notif-header-text">
+                <p class="notif-title">{{ currentNotification.title }}</p>
+                <p class="notif-sub">{{ currentNotification.desc }}</p>
+              </div>
+              <div class="notif-actions-top">
+                <span class="notif-time">{{ currentNotification.date }}, {{ currentNotification.time }}</span>
+              </div>
+            </div>
+            <p v-if="applicationError" role="alert" class="application-error">{{ applicationError }}</p>
+            <p v-else-if="!application">Loading the application…</p>
+            <template v-else>
+              <div class="booking-info">
+                <div v-for="row in applicationRows" :key="row.label" class="info-row">
+                  <span class="info-label">{{ row.label }}:</span>
+                  <span class="info-value">{{ row.value }}</span>
+                </div>
+              </div>
+              <div class="booking-actions">
+                <template v-if="application.status === 'pending'">
+                  <button class="btn-action outline confirm" :disabled="isDeciding" @click="decideApplication('approved')">Accept</button>
+                  <button class="btn-action outline reject" :disabled="isDeciding" @click="decideApplication('rejected')">Decline</button>
+                </template>
+                <button class="btn-action outline" @click="openChatWithApplicant">Message applicant</button>
+                <button class="btn-action outline" @click="selectedNotif = null">Go Back</button>
+              </div>
+            </template>
+          </div>
+
           <!-- Generic Detail View for Payment Notification -->
           <div class="notif-card" v-else-if="selectedNotif">
             <div class="notif-header">
@@ -380,12 +407,12 @@
             <div v-if="currentNotification?.type === 'payment'" class="receipt-card" id="receipt-pdf-target">
               <div class="receipt-header">
                 <h3>Payment Receipt</h3>
-                <span class="status-badge success">Paid</span>
+                <span class="status-badge success">Demonstration</span>
               </div>
               <div class="receipt-body">
-                <div class="receipt-row">
-                  <span>Transaction ID</span>
-                  <strong>#TXN-{{ Math.floor(Math.random() * 900000) + 100000 }}</strong>
+                <div v-if="currentNotification?.orderNumber" class="receipt-row">
+                  <span>Order Number</span>
+                  <strong>{{ currentNotification.orderNumber }}</strong>
                 </div>
                 <div class="receipt-row">
                   <span>Payment Date</span>
@@ -393,25 +420,12 @@
                 </div>
                 <div class="receipt-row">
                   <span>Room / Property</span>
-                  <strong>{{ currentNotification?.roomName || 'Room 201' }}</strong>
-                </div>
-                <div class="receipt-row">
-                  <span>Payment Method</span>
-                  <strong>Bank Transfer</strong>
-                </div>
-                <div class="receipt-divider"></div>
-                <div class="receipt-row">
-                  <span>Rent Amount</span>
-                  <strong>{{ currentNotification?.amount || '$350' }}</strong>
-                </div>
-                <div class="receipt-row">
-                  <span>Service Fee</span>
-                  <strong>$0.00</strong>
+                  <strong>{{ currentNotification?.roomName || 'Not provided' }}</strong>
                 </div>
                 <div class="receipt-divider"></div>
                 <div class="receipt-row total">
-                  <span>Total Paid</span>
-                  <strong style="color: #5C4E4E;">{{ currentNotification?.amount || '$350' }}</strong>
+                  <span>Amount (no money moved)</span>
+                  <strong style="color: #5C4E4E;">{{ currentNotification?.amount || 'Not provided' }}</strong>
                 </div>
               </div>
               <button class="btn-dark download-btn" @click="downloadReceipt" style="margin-top: 24px; width: 100%; display: flex; justify-content: center; gap: 8px;">
@@ -435,7 +449,7 @@
           <!-- Page Header -->
           <div class="dashboard-header-row">
             <h2 class="page-title">Dashboard</h2>
-            <div style="position: relative;">
+            <div v-if="DEMO_DATA" style="position: relative;">
               <div class="date-picker-btn" @click="showMonthPicker = !showMonthPicker">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
@@ -461,6 +475,50 @@
             </div>
           </div>
 
+          <template v-if="!DEMO_DATA">
+            <div class="kpi-grid">
+              <div v-for="card in realStats" :key="card.label" class="kpi-card">
+                <div class="kpi-copy">
+                  <span class="kpi-title">{{ card.label }}</span>
+                  <span class="kpi-value">{{ card.value }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="dashboard-tables-row">
+              <div class="table-card">
+                <h3 class="table-card-title">Your Listings</h3>
+                <table class="dashboard-table">
+                  <thead><tr><th>Listing</th><th>Type</th><th>Rent</th></tr></thead>
+                  <tbody>
+                    <tr v-for="p in rentalProperties" :key="p.id">
+                      <td>{{ p.name }}</td>
+                      <td>{{ p.type }}</td>
+                      <td class="income-value-cell">${{ p.price }}</td>
+                    </tr>
+                    <tr v-if="!rentalProperties.length"><td colspan="3">No listings yet.</td></tr>
+                  </tbody>
+                </table>
+                <button class="table-action-link-btn" @click="activePage = 'create'">Create a listing &gt;</button>
+              </div>
+              <div class="table-card">
+                <h3 class="table-card-title">Applications</h3>
+                <table class="dashboard-table">
+                  <thead><tr><th>Applicant</th><th>Listing</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr v-for="a in myApplications" :key="a.id">
+                      <td>{{ a.tenantName || 'Not provided' }}</td>
+                      <td>{{ a.propertyName }}</td>
+                      <td>{{ a.status }}</td>
+                    </tr>
+                    <tr v-if="!myApplications.length"><td colspan="3">No applications yet.</td></tr>
+                  </tbody>
+                </table>
+                <button class="table-action-link-btn" @click="activePage = 'notification'">Open notifications &gt;</button>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
           <!-- Donut Summary Card -->
           <div class="donut-summary-card">
             <div class="donut-left-col">
@@ -613,6 +671,7 @@
               <button class="table-action-link-btn" @click="activePage = 'leasing'">View All Payments &gt;</button>
             </div>
           </div>
+          </template>
         </div>
 
         <!-- CASE 4: RENTAL PAGE -->
@@ -636,6 +695,10 @@
           <div class="properties-section-rental">
             <h3 class="properties-title">Properties</h3>
             
+            <p v-if="!filteredRentalProperties.length" class="landlord-empty">
+              {{ rentalSearchQuery ? 'No listings match your search.' : 'You have no listings yet.' }}
+              <button type="button" class="table-action-link-btn" @click="activePage = 'create'">Create a listing &gt;</button>
+            </p>
             <div class="rental-properties-grid">
               <div 
                 v-for="(prop, index) in filteredRentalProperties" 
@@ -646,7 +709,7 @@
                 <img :src="prop.image || (prop.images && prop.images[0])" alt="Property image" class="rental-card-img" loading="lazy" />
                 <div class="rental-card-overlay"></div>
                 <span class="rental-card-label">{{ prop.name }}</span>
-                <button class="btn-delete-property" @click.stop="deleteProperty(prop.id)">&times;</button>
+                <button v-if="DEMO_DATA || isMyListing(prop)" class="btn-delete-property" aria-label="Delete listing" @click.stop="deleteProperty(prop.id)">&times;</button>
                 <label v-if="isMyListing(prop)" class="btn-card-360" @click.stop>
                   <input type="file" accept="image/jpeg,image/png" class="card-360-input" :disabled="busy360 === prop.id" @change="add360ToListing(prop, $event)" />
                   {{ busy360 === prop.id ? 'Uploading...' : prop.panoramaUrl ? 'Replace 360°' : 'Add 360°' }}
@@ -703,7 +766,7 @@
                   </td>
                 </tr>
                 <tr v-if="filteredLeases.length === 0">
-                  <td colspan="8" style="text-align: center; color: #888; padding: 24px;">No leases matched your search.</td>
+                  <td colspan="8" style="text-align: center; color: #888; padding: 24px;">{{ leaseSearchQuery ? 'No leases matched your search.' : 'No leases yet.' }}</td>
                 </tr>
               </tbody>
             </table>
@@ -805,7 +868,7 @@
                     <input type="number" v-model="newListingPrice" class="form-input" min="0" placeholder="Monthly rent in USD" />
                   </div>
                   <div class="form-group">
-                    <label>Square Footage (sqft)</label>
+                    <label>Floor area (m²)</label>
                     <input type="number" v-model="newListingSqft" class="form-input" min="0" />
                   </div>
                 </div>
@@ -855,15 +918,7 @@
               <div class="form-section">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                   <h3 class="section-title" style="margin-bottom: 0;">Description <span style="color: red; font-size: 0.9rem;">*</span></h3>
-                  <button class="btn-ai-generate" @click="generateAIDescription" :disabled="isGeneratingAI">
-                    <svg v-if="!isGeneratingAI" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
-                      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
-                    </svg>
-                    <svg v-else class="spin-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
-                      <line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
-                    </svg>
-                    {{ isGeneratingAI ? 'Thinking...' : '✨ Auto-Generate' }}
-                  </button>
+                  <button type="button" class="btn-ai-generate" @click="fillDescription">Fill from the details above</button>
                 </div>
                 <div class="form-group full-width">
                   <textarea v-model="newListingDescription" class="form-input" rows="4" placeholder="Describe the property highlights..."></textarea>
@@ -980,24 +1035,10 @@
           <div class="security-card">
             <div class="security-row">
               <div class="security-text-col">
-                <h3>Two-Factor Authentication</h3>
-                <p>Add an extra layer of security to your landlord account.</p>
+                <h3>Password</h3>
+                <p>We email you a link to choose a new password. Google accounts change it with Google.</p>
               </div>
-              <label class="toggle-switch">
-                <input type="checkbox" v-model="enable2FA" />
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <div class="security-row">
-              <div class="security-text-col">
-                <h3>Change Portal PIN</h3>
-                <p>Required when confirming bank details and payouts.</p>
-              </div>
-              <div class="security-pin-input-group">
-                <input type="password" v-model="currentPin" disabled class="profile-input" style="width: 80px; letter-spacing: 0.2em; text-align: center;" />
-                <button class="btn-change-pin" @click="changePin">Change</button>
-              </div>
+              <button type="button" class="btn-change-pin" @click="sendPasswordEmail">Send email</button>
             </div>
           </div>
         </div>
@@ -1009,35 +1050,10 @@
           </div>
 
           <div class="account-status-card">
-            <div class="account-status-header">
-              <div class="status-badge-wrapper">
-                <span class="status-dot"></span>
-                <span>Active Premium account</span>
-              </div>
-              <span class="status-valid-date">Renews: 12 Dec 2026</span>
-            </div>
-
-            <div class="account-usage-stats">
-              <div class="usage-stat-item">
-                <div class="usage-stat-header">
-                  <span>Listings Usage</span>
-                  <span>4 / 50 active listings</span>
-                </div>
-                <div class="usage-progress-bar">
-                  <div class="usage-progress-fill" style="width: 8%;"></div>
-                </div>
-              </div>
-
-              <div class="usage-stat-item" style="margin-top: 20px;">
-                <div class="usage-stat-header">
-                  <span>Tenant Applications Limit</span>
-                  <span>100 / 1000 per month</span>
-                </div>
-                <div class="usage-progress-bar">
-                  <div class="usage-progress-fill" style="width: 10%;"></div>
-                </div>
-              </div>
-            </div>
+            <p><strong>Email:</strong> {{ landlordProfile.email || 'Not signed in' }}</p>
+            <p><strong>Account type:</strong> {{ accountInfo.role || 'Not provided' }}</p>
+            <p><strong>Identity verification:</strong> {{ accountInfo.verification || 'Not provided' }}</p>
+            <p><strong>Your listings:</strong> {{ rentalProperties.length }}</p>
           </div>
         </div>
 
@@ -1157,14 +1173,15 @@ import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import { getCurrentCoordinates, reverseGeocodeCoordinates } from '../../services/locationService'
 import { toCoordinates } from '../../services/coordinates'
 import { toAmount, toFeeText } from '../../services/pricing'
+import { notifyUser } from '../../services/notifications'
 import LocationPinPicker from '../../components/LocationPinPicker.vue'
 import html2pdf from 'html2pdf.js'
 import { db, storage, auth } from '../../firebase.js'
-import { collection, addDoc, serverTimestamp, doc, deleteDoc, getDocs, updateDoc, setDoc, query, where } from 'firebase/firestore'
+import { collection, addDoc, serverTimestamp, doc, deleteDoc, getDoc, getDocs, updateDoc, setDoc, query, where } from 'firebase/firestore'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { DEMO_DATA } from '../../config/demo'
 import { logOut } from '../../services/session'
-import { onAuthStateChanged } from 'firebase/auth'
+import { onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth'
 import PanoramaPicker from '../../components/PanoramaPicker.vue'
 import { preparePanorama } from '../../services/panorama'
 import { uploadPanorama } from '../../services/panoramaUpload'
@@ -1246,10 +1263,38 @@ async function loadMyNotifications (uid) {
     console.warn('Live notifications fetch notice:', err.code || err.message)
   }
 }
+const myApplications = ref([])
+const myPaymentCount = ref(0)
+const realStats = computed(() => [
+  { label: 'Your listings', value: rentalProperties.value.length },
+  { label: 'Applications waiting', value: myApplications.value.filter(a => a.status === 'pending').length },
+  { label: 'Applications accepted', value: myApplications.value.filter(a => a.status === 'approved').length },
+  { label: 'Demo payments', value: myPaymentCount.value }
+])
+
+async function loadMyRecords (uid) {
+  try {
+    const [apps, payments] = await Promise.all([
+      getDocs(query(collection(db, 'rental_applications'), where('landlordId', '==', uid))),
+      getDocs(query(collection(db, 'payments'), where('landlordId', '==', uid)))
+    ])
+    myApplications.value = apps.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    myPaymentCount.value = payments.size
+  } catch (err) {
+    console.warn('Dashboard records not available:', err.code || err.message)
+  }
+}
+
 onMounted(() => {
   stopAuthWatch = onAuthStateChanged(auth, user => {
     myUid.value = user ? user.uid : ''
-    if (user) loadMyNotifications(user.uid)
+    if (user) {
+      loadMyNotifications(user.uid)
+      loadMyRecords(user.uid)
+      loadLandlordProfile(user)
+    }
   })
 })
 onUnmounted(() => { if (stopAuthWatch) stopAuthWatch() })
@@ -1264,10 +1309,80 @@ const tabs = [
   { id: 'system', name: 'System Notification' }
 ]
 
-function selectNotification(id) {
+const application = ref(null)
+const applicationError = ref('')
+const isDeciding = ref(false)
+
+const applicationRows = computed(() => {
+  const a = application.value
+  if (!a) return []
+  return [
+    ['Applicant', a.tenantName],
+    ['Email', a.tenantEmail],
+    ['Phone', a.phone],
+    ['Listing', a.propertyName],
+    ['Room', a.selectedRoom],
+    ['Move-in date', a.moveInDate],
+    ['Lease (months)', a.leaseDuration],
+    ['Occupants', a.occupants],
+    ['Message', a.message],
+    ['Status', a.status]
+  ].filter(([, value]) => value !== undefined && value !== null && value !== '').map(([label, value]) => ({ label, value }))
+})
+
+async function selectNotification(id) {
   selectedNotif.value = id
+  application.value = null
+  applicationError.value = ''
   const notif = notifications.value.find(n => n.id === id)
-  if (notif) notif.unread = false
+  if (!notif) return
+  if (notif.unread && notif.userId && notif.userId === myUid.value) {
+    updateDoc(doc(db, 'notifications', notif.id), { unread: false }).catch(err => console.warn('Not marked as read:', err.code))
+  }
+  notif.unread = false
+  if (!notif.applicationId) return
+  try {
+    const snap = await getDoc(doc(db, 'rental_applications', notif.applicationId))
+    if (selectedNotif.value !== id) return
+    if (snap.exists()) application.value = { id: snap.id, ...snap.data() }
+    else applicationError.value = 'This application no longer exists.'
+  } catch (err) {
+    console.warn('Application not loaded:', err.code || err.message)
+    applicationError.value = 'This application could not be loaded.'
+  }
+}
+
+async function decideApplication(status) {
+  const current = application.value
+  if (!current || isDeciding.value) return
+  isDeciding.value = true
+  try {
+    await updateDoc(doc(db, 'rental_applications', current.id), { status, updatedAt: new Date().toISOString() })
+    application.value = { ...current, status }
+    myApplications.value = myApplications.value.map(a => (a.id === current.id ? { ...a, status } : a))
+    const accepted = status === 'approved'
+    triggerToast(accepted ? 'Application accepted.' : 'Application declined.')
+    try {
+      await notifyUser(current.applicantId, {
+        type: 'booking',
+        title: accepted ? 'Application accepted' : 'Application declined',
+        desc: `Your application for ${current.propertyName} was ${accepted ? 'accepted' : 'declined'}.`,
+        roomName: current.propertyName
+      })
+    } catch (err) {
+      console.warn('Applicant not notified:', err.code || err.message)
+    }
+  } catch (err) {
+    console.warn('Decision not saved:', err.code || err.message)
+    triggerToast('Your decision was not saved. Please try again.')
+  } finally {
+    isDeciding.value = false
+  }
+}
+
+function openChatWithApplicant() {
+  if (!application.value?.applicantId) return
+  router.push({ path: '/chat', query: { userId: application.value.applicantId, contact: application.value.tenantName || 'Applicant' } })
 }
 
 function handleBack() {
@@ -1542,7 +1657,7 @@ const donutOffset = computed(() => {
 })
 
 // Rental listings & creation
-const rentalProperties = properties
+const rentalProperties = computed(() => DEMO_DATA ? properties.value : properties.value.filter(isMyListing))
 
 const filteredRentalProperties = computed(() => {
   if (!rentalProperties.value) return []
@@ -1563,51 +1678,32 @@ const newListingElectricity = ref('')
 const newListingWater = ref('')
 const newListingOtherFees = ref('')
 const newListingType = ref('Apartment')
-const newListingBedrooms = ref(1)
-const newListingBeds = ref(1)
-const newListingBaths = ref(1)
-const newListingSqft = ref(500)
+const newListingBedrooms = ref('')
+const newListingBeds = ref('')
+const newListingBaths = ref('')
+const newListingSqft = ref('')
 const newListingPax = ref('')
 const newListingPeriod = ref('Long-term')
 const newListingAmenities = ref([])
 const newListingDescription = ref('')
-const isGeneratingAI = ref(false)
-
-async function generateAIDescription() {
-  if (!newListingName.value || !newListingType.value || !newListingLocation.value) {
-    triggerToast("Please fill out the Name, Type, and Location first so the AI has context!")
+// Writes down what was typed in the form, and nothing else
+function fillDescription() {
+  if (!newListingName.value || !newListingLocation.value) {
+    triggerToast('Please fill in the name and location first.')
     return
   }
-
-  isGeneratingAI.value = true
-  
-  // Simulate network delay
-  await new Promise(resolve => setTimeout(resolve, 1500))
-  
-  const name = newListingName.value
-  const type = newListingType.value
-  const loc = newListingLocation.value
-  const beds = newListingBedrooms.value
-  const baths = newListingBaths.value
-  const amenities = newListingAmenities.value.join(", ") || "essential amenities"
-  const price = newListingPrice.value
-  const sqft = newListingSqft.value
-  const period = newListingPeriod.value
-  const pax = newListingPax.value || 'multiple'
-  
-  const generatedText = `🌟 Welcome to ${name}! 🌟\n\n` +
-    `Discover this stunning ${beds}-bedroom, ${baths}-bathroom ${type.toLowerCase()} perfectly situated in the highly sought-after area of ${loc}.\n\n` +
-    `✨ Property Highlights:\n` +
-    `• Spacious layout with ${sqft} sqft of beautiful living space\n` +
-    `• Accommodates up to ${pax} guests comfortably\n` +
-    `• Premium amenities including: ${amenities}\n\n` +
-    `Designed for both comfort and style, this property offers a premium living experience. Whether you're looking to relax or entertain, the modern finishes provide the perfect backdrop for your lifestyle.\n\n` +
-    (price ? `💰 Available for just $${price} / ${period === 'Short-term' ? 'night' : 'month'}!\n\n` : '') +
-    `Don't miss out on making this exceptional property your next home. Contact us today to learn more!`
-    
-  newListingDescription.value = generatedText
-  isGeneratingAI.value = false
-  triggerToast("AI Description Generated!")
+  const lines = [`${newListingName.value}: ${newListingType.value.toLowerCase()} in ${newListingLocation.value}.`]
+  const rooms = [
+    [newListingBedrooms.value, 'bedroom(s)'],
+    [newListingBeds.value, 'bed(s)'],
+    [newListingBaths.value, 'bathroom(s)'],
+    [newListingSqft.value, 'm²']
+  ].filter(([value]) => value !== '').map(([value, unit]) => `${value} ${unit}`)
+  if (rooms.length) lines.push(rooms.join(', ') + '.')
+  if (newListingPax.value) lines.push(`Maximum occupancy: ${newListingPax.value}.`)
+  if (newListingAmenities.value.length) lines.push(`Amenities: ${newListingAmenities.value.join(', ')}.`)
+  if (newListingPrice.value) lines.push(`Rent: $${newListingPrice.value} a month.`)
+  newListingDescription.value = lines.join('\n')
 }
 const newListingImages = ref([])
 const newListingFiles = ref([])
@@ -1615,7 +1711,7 @@ const newListingPanorama = ref(null)
 const busy360 = ref('')
 
 const isMyListing = prop => !!myUid.value && typeof prop.id === 'string' &&
-  (prop.ownerId === myUid.value || prop.landlordId === myUid.value)
+  (prop.ownerId === myUid.value || prop.landlordId === myUid.value || prop.userId === myUid.value)
 
 async function add360ToListing (prop, event) {
   const file = event.target.files[0]
@@ -1826,10 +1922,10 @@ async function publishListing() {
     newListingOtherFees.value = ''
     locationFeedbackMessage.value = ''
     newListingType.value = 'Apartment'
-    newListingBedrooms.value = 1
-    newListingBeds.value = 1
-    newListingBaths.value = 1
-    newListingSqft.value = 500
+    newListingBedrooms.value = ''
+    newListingBeds.value = ''
+    newListingBaths.value = ''
+    newListingSqft.value = ''
     newListingPax.value = ''
     newListingPeriod.value = 'Long-term'
     newListingAmenities.value = []
@@ -1942,16 +2038,71 @@ if (!DEMO_DATA) {
   landlordProfile.value = { firstName: '', lastName: '', avatar: '', email: '', phone: '', address: '', license: '', tier: '' }
 }
 
-function saveProfileInfo() {
-  isEditingProfile.value = false
-  triggerToast('Profile updated successfully!')
+const accountInfo = ref({ role: '', verification: '' })
+
+async function loadLandlordProfile(user) {
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid))
+    const data = snap.exists() ? snap.data() : {}
+    let phone = ''
+    try {
+      const priv = await getDoc(doc(db, 'users', user.uid, 'private', 'details'))
+      if (priv.exists()) phone = priv.data().phone || ''
+    } catch (err) {
+      console.warn('Private details not available:', err.code || err.message)
+    }
+    landlordProfile.value = {
+      firstName: data.firstName || '',
+      lastName: data.lastName || '',
+      avatar: data.avatar || user.photoURL || '',
+      email: user.email || '',
+      phone,
+      address: data.address || ''
+    }
+    accountInfo.value = { role: data.role || 'resident', verification: data.verificationStatus || 'unverified' }
+  } catch (err) {
+    console.warn('Profile not loaded:', err.code || err.message)
+  }
+}
+
+async function saveProfileInfo() {
+  const user = auth.currentUser
+  if (!user) {
+    triggerToast('Please sign in to save your profile.')
+    return
+  }
+  const { firstName, lastName, address, phone } = landlordProfile.value
+  try {
+    await setDoc(doc(db, 'users', user.uid), { firstName, lastName, address }, { merge: true })
+    await setDoc(doc(db, 'users', user.uid, 'private', 'details'), { phone, updatedAt: new Date().toISOString() }, { merge: true })
+    isEditingProfile.value = false
+    triggerToast('Profile saved.')
+  } catch (err) {
+    console.warn('Profile not saved:', err.code || err.message)
+    triggerToast('Your profile was not saved. Please try again.')
+  }
+}
+
+async function sendPasswordEmail() {
+  const email = auth.currentUser?.email
+  if (!email) {
+    triggerToast('Please sign in first.')
+    return
+  }
+  try {
+    await sendPasswordResetEmail(auth, email)
+    triggerToast(`Password email sent to ${email}.`)
+  } catch (err) {
+    console.warn('Password email not sent:', err.code || err.message)
+    triggerToast('The email could not be sent. Please try again later.')
+  }
 }
 
 // Help FAQ Accordion & filtering
 const faqs = ref([
   { question: 'How do I add a new property listing?', answer: 'Navigate to the "Rental" tab in the sidebar and click the "Create new +" button. Fill in the title, price, room details, and upload high-quality pictures.', open: false },
-  { question: 'What is the processing time for tenant booking payouts?', answer: 'Payouts are processed within 24-48 hours after the tenant confirms their check-in details. Funds are transferred to your registered bank account.', open: false },
-  { question: 'How does the background check for roommates/tenants work?', answer: 'We run secure national identity checks, credit validation, and user profile verification to ensure a safe rental community.', open: false }
+  { question: 'Does HomeSweet move money?', answer: 'No. Payments on HomeSweet are a demonstration only. Arrange rent and deposits directly, after you have met.', open: false },
+  { question: 'Are tenants background-checked?', answer: 'No. Identity verification is still a test using demo data, and there are no credit or reference checks. Meet applicants and check them yourself.', open: false }
 ])
 
 const filteredFaqs = computed(() => {
@@ -1963,22 +2114,16 @@ const filteredFaqs = computed(() => {
   )
 })
 
-// Security Tab details
-const enable2FA = ref(true)
-const currentPin = ref('****')
-
-function changePin() {
-  const newPin = prompt('Enter new 4-digit Portal PIN:')
-  if (newPin && newPin.length === 4) {
-    currentPin.value = newPin
-    triggerToast('Portal PIN changed successfully!')
-  } else if (newPin) {
-    triggerToast('PIN must be exactly 4 digits.')
-  }
-}
 </script>
 
 <style scoped>
+.landlord-initial {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; background: #F2EDE9; color: #5C4E4E; font-weight: 700;
+}
+.landlord-empty { color: #6B5D5D; margin-bottom: 16px; }
+.application-error { color: #991b1b; }
+.account-status-card p { margin-bottom: 8px; }
 .btn-card-360 {
   position: absolute; top: 8px; left: 8px; z-index: 3;
   background: rgba(255,255,255,0.94); color: #2A2421;

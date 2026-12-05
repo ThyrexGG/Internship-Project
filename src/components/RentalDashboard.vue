@@ -88,10 +88,10 @@
         <div class="kpi-info">
           <span class="kpi-label">Applications</span>
           <div class="kpi-value-row">
-            <span class="kpi-value">{{ liveApplications.length }}</span>
-            <span class="kpi-pill">{{ liveApplications.length > 0 ? 'Pending' : '0' }}</span>
+            <span class="kpi-value">{{ pendingCount }}</span>
+            <span class="kpi-pill">{{ pendingCount > 0 ? 'Pending' : '0' }}</span>
           </div>
-          <span class="kpi-sub">{{ liveApplications.length > 0 ? 'Under review' : 'No pending requests' }}</span>
+          <span class="kpi-sub">{{ pendingCount > 0 ? 'Under review' : 'No pending requests' }}</span>
         </div>
       </div>
     </div>
@@ -754,7 +754,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { auth, db } from '../firebase'
-import { collection, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore'
+import { collection, getDocs, addDoc, updateDoc, doc, query, where } from 'firebase/firestore'
 import { DEMO_DATA } from '../config/demo'
 
 const props = defineProps({
@@ -852,18 +852,25 @@ const maintenanceForm = reactive({
   description: ''
 })
 
+const pendingCount = computed(() => liveApplications.value.filter(a => a.status === 'pending').length)
+
 // Fetch live rental applications from Firestore
 const fetchApplications = async () => {
   isSyncing.value = true
   try {
-    const appsSnap = await getDocs(collection(db, 'rental_applications'))
-    const apps = []
+    await auth.authStateReady()
     const currentUser = auth.currentUser
+    if (!currentUser) {
+      liveApplications.value = []
+      return
+    }
+    // The rules only allow a list of your own applications, so the query has to say so
+    const appsSnap = await getDocs(query(collection(db, 'rental_applications'), where('applicantId', '==', currentUser.uid)))
+    const apps = []
 
     appsSnap.forEach(docSnap => {
       const data = docSnap.data()
-      const matchesUser = !currentUser || !data.tenantId || data.tenantId === currentUser.uid || data.tenantEmail === currentUser.email
-      if (matchesUser && data.status !== 'cancelled') {
+      if (data.status !== 'cancelled') {
         const created = data.createdAt ? new Date(data.createdAt) : new Date()
         apps.push({
           id: docSnap.id,
