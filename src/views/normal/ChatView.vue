@@ -124,10 +124,6 @@
             </button>
             <div v-if="showMoreOptions" class="chat-more-dropdown">
               <button type="button" @click="viewProfile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg> View Profile</button>
-              <button type="button" @click="startAudioCall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Audio Call</button>
-              <button type="button" @click="startVideoCall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> Video Call</button>
-              <button type="button" @click="toggleMuteContact"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg> {{ isContactMuted ? 'Unmute' : 'Mute Notifications' }}</button>
-              <button type="button" class="text-danger" @click="confirmDeleteChat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Clear Chat</button>
             </div>
           </div>
         </header>
@@ -201,7 +197,6 @@
 
             <!-- Outside Action Buttons -->
             <div class="outside-actions">
-              <input type="file" ref="docInputRef" accept=".pdf,.doc,.docx,.txt" style="display: none;" @change="onDocSelected" />
               <input type="file" ref="photoInputRef" accept="image/*" style="display: none;" @change="onPhotoSelected" />
 
               <button type="button" class="action-icon-btn" aria-label="More actions" title="More actions" @click="insertQuickReaction">
@@ -209,14 +204,6 @@
                   <circle cx="5" cy="12" r="2.2" />
                   <circle cx="12" cy="12" r="2.2" />
                   <circle cx="19" cy="12" r="2.2" />
-                </svg>
-              </button>
-
-              <button type="button" class="action-icon-btn" aria-label="Add attachment" title="Add attachment" @click="triggerDocUpload">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="16" />
-                  <line x1="8" y1="12" x2="16" y2="12" />
                 </svg>
               </button>
 
@@ -259,7 +246,7 @@
 
         <!-- 3 Quick Action Buttons -->
         <div class="quick-actions-row">
-          <button class="quick-action-btn" type="button" @click="alertAction('Profile')">
+          <button class="quick-action-btn" type="button" @click="viewProfile">
             <div class="quick-icon-wrap">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
@@ -268,7 +255,7 @@
             <span class="quick-label">Profile</span>
           </button>
 
-          <button class="quick-action-btn" type="button" @click="alertAction('Search')">
+          <button class="quick-action-btn" type="button" @click="toggleInChatSearch">
             <div class="quick-icon-wrap">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <circle cx="11" cy="11" r="7" />
@@ -278,246 +265,9 @@
             <span class="quick-label">Search</span>
           </button>
 
-          <button class="quick-action-btn" type="button" @click="alertAction('Audio')">
-            <div class="quick-icon-wrap">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.44-5.15-3.75-6.59-6.59l1.97-1.57c.27-.27.35-.65.24-1.01A11.36 11.36 0 018.96 4c0-.55-.45-1-1-1H4.5c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.62c0-.55-.45-1-1-1z"/>
-              </svg>
-            </div>
-            <span class="quick-label">Audio</span>
-          </button>
         </div>
 
-        <!-- Action Cards List -->
-        <div class="action-cards-list">
-          <button class="action-card" type="button" @click="alertAction('Media, links and docs')">
-            <div class="card-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <polyline points="21 15 16 10 5 21"/>
-              </svg>
-              <span>Media, links and docs</span>
-            </div>
-            <div class="card-right">
-              <span class="count-badge">30</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
-            </div>
-          </button>
-
-          <button class="action-card" type="button" @click="alertAction('Chat theme')">
-            <div class="card-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
-                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
-                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
-              </svg>
-              <span>Chat theme</span>
-            </div>
-            <div class="card-right">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
-            </div>
-          </button>
-
-          <button class="action-card" type="button" @click="alertAction('Notifications & sounds')">
-            <div class="card-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-              </svg>
-              <span>Notifications & sounds</span>
-            </div>
-            <div class="card-right">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
-            </div>
-          </button>
-
-          <button class="action-card" type="button" @click="alertAction('Pinned messages')">
-            <div class="card-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="12" y1="17" x2="12" y2="22"/>
-                <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.89A2 2 0 0 1 15 10.76V6a3 3 0 0 0-6 0v4.76a2 2 0 0 1-1.11 1.79l-1.78.89A2 2 0 0 0 5 15.24z"/>
-              </svg>
-              <span>Pinned messages</span>
-            </div>
-            <div class="card-right">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
-            </div>
-          </button>
-
-          <button class="action-card" type="button" @click="alertAction('Report')">
-            <div class="card-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                <line x1="12" y1="9" x2="12" y2="13"/>
-                <line x1="12" y1="17" x2="12.01" y2="17"/>
-              </svg>
-              <span>Report</span>
-            </div>
-          </button>
-
-          <button class="action-card" type="button" @click="alertAction('Block')">
-            <div class="card-left">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-              </svg>
-              <span>Block</span>
-            </div>
-          </button>
-        </div>
-
-        <!-- Delete Chat Danger Action -->
-        <div class="delete-chat-footer">
-          <button class="delete-chat-btn" type="button" @click="confirmDeleteChat">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-              <line x1="10" y1="11" x2="10" y2="17"></line>
-              <line x1="14" y1="11" x2="14" y2="17"></line>
-            </svg>
-            <span>Delete chat</span>
-          </button>
-        </div>
       </aside>
-    </div>
-
-    <!-- Calling Modal (Audio & Video) -->
-    <div v-if="activeCall.isOpen" class="call-overlay">
-      <div class="call-modal-card">
-        <div class="call-avatar-container">
-          <img :src="selectedContact.avatar" :alt="selectedContact.name" class="call-avatar" />
-          <div class="call-pulse-ring"></div>
-        </div>
-        <h3 class="call-name">{{ selectedContact.name }}</h3>
-        <p class="call-status">{{ activeCall.statusText }}</p>
-        <div v-if="activeCall.type === 'video'" class="video-preview-box">
-          <div class="simulated-camera-tag">● Camera Live HD</div>
-          <img :src="selectedContact.avatar" class="video-feed-image" alt="Video stream" />
-        </div>
-        <div class="call-controls">
-          <button type="button" class="call-action-btn" :class="{ active: activeCall.isMuted }" @click="activeCall.isMuted = !activeCall.isMuted" :title="activeCall.isMuted ? 'Unmute' : 'Mute'">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path v-if="!activeCall.isMuted" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path v-if="!activeCall.isMuted" d="M19 10v2a7 7 0 0 1-14 0v-2"/><line v-if="!activeCall.isMuted" x1="12" y1="19" x2="12" y2="23"/><line v-if="!activeCall.isMuted" x1="8" y1="23" x2="16" y2="23"/>
-              <line v-if="activeCall.isMuted" x1="1" y1="1" x2="23" y2="23"/><path v-if="activeCall.isMuted" d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/>
-            </svg>
-          </button>
-          <button type="button" class="call-action-btn end-call" @click="endCall" title="End Call">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.58.9-1.02.47-1.95 1.1-2.78 1.87-.27.26-.64.39-1.01.39-.41 0-.79-.16-1.09-.45L.45 14.04c-.29-.29-.45-.68-.45-1.09 0-.41.16-.8.45-1.09C4.1 8.21 7.82 6 12 6s7.9 2.21 11.55 5.86c.29.29.45.68.45 1.09s-.16.8-.45 1.09l-1.49 1.49c-.3.3-.68.45-1.09.45-.37 0-.74-.13-1.01-.39-.83-.77-1.76-1.4-2.78-1.87-.35-.16-.58-.51-.58-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
-            </svg>
-          </button>
-          <button type="button" class="call-action-btn" :class="{ active: activeCall.isSpeaker }" @click="activeCall.isSpeaker = !activeCall.isSpeaker" :title="activeCall.isSpeaker ? 'Speaker On' : 'Speaker Off'">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Media, Links and Docs Modal -->
-    <div v-if="showMediaModal" class="shared-modal-overlay" @click.self="showMediaModal = false">
-      <div class="shared-modal-card">
-        <div class="shared-modal-header">
-          <h3>Media, Links & Documents</h3>
-          <button type="button" class="modal-close-btn" @click="showMediaModal = false">&times;</button>
-        </div>
-        <div class="shared-media-tabs">
-          <span class="active-tab">Photos (8)</span>
-          <span>Docs (3)</span>
-          <span>Links (12)</span>
-        </div>
-        <div class="shared-media-grid">
-          <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=300&q=80" alt="Media" />
-          <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=300&q=80" alt="Media" />
-          <img src="https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=300&q=80" alt="Media" />
-          <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=300&q=80" alt="Media" />
-        </div>
-      </div>
-    </div>
-
-    <!-- Chat Theme Modal -->
-    <div v-if="showThemeModal" class="shared-modal-overlay" @click.self="showThemeModal = false">
-      <div class="shared-modal-card theme-card">
-        <div class="shared-modal-header">
-          <h3>Choose Chat Theme</h3>
-          <button type="button" class="modal-close-btn" @click="showThemeModal = false">&times;</button>
-        </div>
-        <div class="theme-options-grid">
-          <div class="theme-pill" :class="{ selected: chatTheme === 'default' }" @click="chatTheme = 'default'; showThemeModal = false; showToast('Theme set to HomeSweet Classic')">
-            <span class="theme-circle default"></span>
-            <span>Classic (#5C4E4E)</span>
-          </div>
-          <div class="theme-pill" :class="{ selected: chatTheme === 'emerald' }" @click="chatTheme = 'emerald'; showThemeModal = false; showToast('Theme set to Emerald Garden')">
-            <span class="theme-circle emerald"></span>
-            <span>Emerald Garden</span>
-          </div>
-          <div class="theme-pill" :class="{ selected: chatTheme === 'indigo' }" @click="chatTheme = 'indigo'; showThemeModal = false; showToast('Theme set to Royal Indigo')">
-            <span class="theme-circle indigo"></span>
-            <span>Royal Indigo</span>
-          </div>
-          <div class="theme-pill" :class="{ selected: chatTheme === 'rose' }" @click="chatTheme = 'rose'; showThemeModal = false; showToast('Theme set to Ruby Rose')">
-            <span class="theme-circle rose"></span>
-            <span>Ruby Rose</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Pinned Messages Modal -->
-    <div v-if="showPinnedModal" class="shared-modal-overlay" @click.self="showPinnedModal = false">
-      <div class="shared-modal-card">
-        <div class="shared-modal-header">
-          <h3>Pinned Information</h3>
-          <button type="button" class="modal-close-btn" @click="showPinnedModal = false">&times;</button>
-        </div>
-        <div class="pinned-body">
-          <div class="pinned-item">
-            <span class="pinned-tag">📌 Property Details</span>
-            <p>HomeSweet Premium Unit #402 • Check-in: 2:00 PM • Keyless Entry Code: 4819</p>
-          </div>
-          <div class="pinned-item">
-            <span class="pinned-tag">📌 WiFi Network</span>
-            <p>SSID: HomeSweet_Resident_5G • Password: Sweethome2026</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Report Modal -->
-    <div v-if="showReportModal" class="shared-modal-overlay" @click.self="showReportModal = false">
-      <div class="shared-modal-card">
-        <div class="shared-modal-header">
-          <h3>Report User</h3>
-          <button type="button" class="modal-close-btn" @click="showReportModal = false">&times;</button>
-        </div>
-        <div class="report-body">
-          <label class="report-option">
-            <input type="radio" v-model="reportReason" value="spam" />
-            <span>Spam or Commercial Solicitation</span>
-          </label>
-          <label class="report-option">
-            <input type="radio" v-model="reportReason" value="harassment" />
-            <span>Harassment or Offensive Behavior</span>
-          </label>
-          <label class="report-option">
-            <input type="radio" v-model="reportReason" value="fraud" />
-            <span>Fraudulent or Fake Listing</span>
-          </label>
-          <button type="button" class="btn-submit-report" @click="submitReport">Submit Report</button>
-        </div>
-      </div>
     </div>
 
     <!-- Toast Feedback -->
@@ -568,7 +318,7 @@ const currentUserName = computed(() => {
 })
 const currentUserAvatar = computed(() => {
   return currentAuthUser.value?.photoURL || 
-         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80'
+         NEUTRAL_AVATAR
 })
 
 // Top nav
@@ -618,7 +368,7 @@ const defaultContacts = [
     name: 'Sophia Chea',
     preview: 'Is the apartment still available for this month?',
     time: '3h',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80',
+    avatar: NEUTRAL_AVATAR,
     email: 'sophia.chea@example.com',
     phone: '+855 12 888 123'
   },
@@ -636,6 +386,7 @@ const defaultContacts = [
 
 // Dynamic conversations list
 // Made-up starter contacts are demo-only (see src/config/demo.js)
+const NEUTRAL_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23c9b8ae'/><circle cx='50' cy='38' r='17' fill='%23fff'/><path d='M50 60c-18 0-32 9-32 20v4h64v-4c0-11-14-20-32-20z' fill='%23fff'/></svg>"
 const conversations = ref(DEMO_DATA ? [...defaultContacts] : [])
 
 // Currently selected contact (a blank placeholder when there are no conversations yet)
@@ -661,7 +412,7 @@ async function loadPlatformUsers() {
         id: docSnap.id,
         targetId: docSnap.id,
         name: fullName,
-        avatar: data.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80',
+        avatar: data.avatar || NEUTRAL_AVATAR,
         email: data.email || ''
         // Phone numbers are private (users/{uid}/private/details) and are not shown to other members.
       })
@@ -746,35 +497,48 @@ function toggleInChatSearch() {
 }
 
 // Attachments
-const docInputRef = ref(null)
 const photoInputRef = ref(null)
-
-function triggerDocUpload() {
-  if (docInputRef.value) docInputRef.value.click()
-}
 
 function triggerPhotoUpload() {
   if (photoInputRef.value) photoInputRef.value.click()
 }
 
-async function onDocSelected(e) {
-  const file = e.target.files[0]
-  if (!file) return
-  const docName = `📎 Document: ${file.name} (${Math.round(file.size / 1024)} KB)`
-  await sendCustomMessage(docName, null)
-  e.target.value = ''
+// A message is one database record, which cannot hold a full-size photo
+const MAX_PHOTO_SIDE = 1000
+const MAX_PHOTO_CHARS = 700000
+
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * scale)
+      canvas.height = Math.round(img.height * scale)
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      resolve(canvas.toDataURL('image/jpeg', 0.8))
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('not an image'))
+    }
+    img.src = url
+  })
 }
 
 async function onPhotoSelected(e) {
   const file = e.target.files[0]
-  if (!file) return
-  const reader = new FileReader()
-  reader.onload = async (evt) => {
-    const dataUrl = evt.target.result
-    await sendCustomMessage('', dataUrl)
-  }
-  reader.readAsDataURL(file)
   e.target.value = ''
+  if (!file) return
+  try {
+    const photo = await shrinkPhoto(file)
+    if (photo.length > MAX_PHOTO_CHARS) return showToast('That photo is too large to send.')
+    await sendCustomMessage('', photo)
+  } catch (err) {
+    showToast('That file could not be read as a photo.')
+  }
 }
 
 function insertQuickReaction() {
@@ -783,88 +547,7 @@ function insertQuickReaction() {
   messageInput.value += ` ${randomEmoji} `
 }
 
-// Calling State
-const activeCall = reactive({
-  isOpen: false,
-  type: 'audio',
-  statusText: 'Calling...',
-  isMuted: false,
-  isSpeaker: false,
-  timerInterval: null,
-  durationSeconds: 0
-})
-
-function startAudioCall() {
-  showMoreOptions.value = false
-  activeCall.isOpen = true
-  activeCall.type = 'audio'
-  activeCall.statusText = 'Ringing...'
-  activeCall.durationSeconds = 0
-  activeCall.isMuted = false
-  activeCall.isSpeaker = false
-  
-  setTimeout(() => {
-    if (activeCall.isOpen) {
-      activeCall.statusText = 'Connected (00:00)'
-      activeCall.timerInterval = setInterval(() => {
-        activeCall.durationSeconds++
-        const mins = String(Math.floor(activeCall.durationSeconds / 60)).padStart(2, '0')
-        const secs = String(activeCall.durationSeconds % 60).padStart(2, '0')
-        activeCall.statusText = `Connected (${mins}:${secs})`
-      }, 1000)
-    }
-  }, 1800)
-}
-
-function startVideoCall() {
-  showMoreOptions.value = false
-  activeCall.isOpen = true
-  activeCall.type = 'video'
-  activeCall.statusText = 'Connecting video...'
-  activeCall.durationSeconds = 0
-  activeCall.isMuted = false
-  activeCall.isSpeaker = true
-  
-  setTimeout(() => {
-    if (activeCall.isOpen) {
-      activeCall.statusText = 'Connected HD (00:00)'
-      activeCall.timerInterval = setInterval(() => {
-        activeCall.durationSeconds++
-        const mins = String(Math.floor(activeCall.durationSeconds / 60)).padStart(2, '0')
-        const secs = String(activeCall.durationSeconds % 60).padStart(2, '0')
-        activeCall.statusText = `Connected HD (${mins}:${secs})`
-      }, 1000)
-    }
-  }, 1800)
-}
-
-function endCall() {
-  if (activeCall.timerInterval) {
-    clearInterval(activeCall.timerInterval)
-    activeCall.timerInterval = null
-  }
-  const duration = activeCall.durationSeconds
-  activeCall.isOpen = false
-  if (duration > 0) {
-    const mins = Math.floor(duration / 60)
-    const secs = duration % 60
-    currentMessages.value.push({
-      sender: 'them',
-      text: `📞 Call ended • ${mins > 0 ? `${mins}m ` : ''}${secs}s`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    })
-    scrollToBottom()
-  }
-}
-
 // Contacts actions
-const isContactMuted = ref(false)
-const isContactBlocked = ref(false)
-const showMediaModal = ref(false)
-const showThemeModal = ref(false)
-const showPinnedModal = ref(false)
-const showReportModal = ref(false)
-
 const toast = reactive({ visible: false, message: '' })
 function showToast(msg) {
   toast.message = msg
@@ -872,46 +555,10 @@ function showToast(msg) {
   setTimeout(() => { toast.visible = false }, 3000)
 }
 
-function toggleMuteContact() {
-  isContactMuted.value = !isContactMuted.value
-  showToast(isContactMuted.value ? `Muted notifications for ${selectedContact.value.name}` : `Unmuted notifications for ${selectedContact.value.name}`)
-}
-
-function toggleBlockContact() {
-  isContactBlocked.value = !isContactBlocked.value
-  showToast(isContactBlocked.value ? `${selectedContact.value.name} has been blocked` : `${selectedContact.value.name} has been unblocked`)
-}
-
 function viewProfile() {
   showMoreOptions.value = false
   const targetId = selectedContact.value.targetId || selectedContact.value.id
   router.push(`/user-profile/${targetId}`)
-}
-
-function confirmDeleteChat() {
-  showMoreOptions.value = false
-  currentMessages.value = []
-  showToast(`Chat history with ${selectedContact.value.name} cleared.`)
-}
-
-function alertAction(actionName) {
-  if (actionName === 'Profile') {
-    viewProfile()
-  } else if (actionName === 'Search') {
-    toggleInChatSearch()
-  } else if (actionName === 'Audio') {
-    startAudioCall()
-  } else if (actionName === 'Media, links and docs') {
-    showMediaModal.value = true
-  } else if (actionName === 'Chat theme') {
-    showThemeModal.value = true
-  } else if (actionName === 'Notifications & sounds') {
-    toggleMuteContact()
-  } else if (actionName === 'Pinned messages') {
-    showPinnedModal.value = true
-  } else if (actionName === 'Block') {
-    toggleBlockContact()
-  }
 }
 
 // Setup real-time listener for current user's chats in Firestore
@@ -938,7 +585,7 @@ function listenToUserChats() {
                        data.recipientName || 
                        (otherId === 'admin' ? 'HomeSweet Support' : `User (${otherId.slice(0, 6)})`)
           const avatar = data.participantAvatars?.[otherId] || 
-                         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80'
+                         NEUTRAL_AVATAR
 
           let timeStr = 'Just now'
           if (data.lastMessageTime?.toDate) {
@@ -1007,15 +654,8 @@ function setupMessagesListener(contact) {
   const targetId = contact.targetId || contact.id
   const chatId = getDeterministicChatId(myUid, targetId)
 
-  // Initialize in-memory fallback messages
-  const fallback = messageHistory.value[targetId] || [
-    {
-      sender: 'them',
-      text: `Hi! This is ${contact.name}. How can I assist you with your rental?`,
-      timestamp: 'Just now'
-    }
-  ]
-  currentMessages.value = [...fallback]
+  // Sample conversations exist only in demo mode
+  currentMessages.value = DEMO_DATA ? [...(messageHistory.value[targetId] || [])] : []
   messagesListenerFailed = false
 
   try {
@@ -1106,6 +746,9 @@ async function sendCustomMessage(text, image = null) {
     if (messagesListenerFailed) setupMessagesListener(selectedContact.value)
   } catch (err) {
     console.warn('Notice saving message to Firestore:', err)
+    currentMessages.value = currentMessages.value.filter(m => m !== optimisticMsg)
+    if (text) messageInput.value = text
+    showToast('Your message was not sent. Please try again.')
   } finally {
     isSending.value = false
   }
@@ -1160,7 +803,7 @@ onMounted(() => {
         name: queryContactName || `Host (${(queryTargetId || '').slice(0, 6)})`,
         preview: 'Start a new conversation',
         time: 'Just now',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80',
+        avatar: NEUTRAL_AVATAR,
         email: '',
         phone: ''
       }
