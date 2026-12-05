@@ -792,6 +792,7 @@
                   <span v-if="locationFeedbackMessage" class="location-hint-msg" :class="locationFeedbackType">
                     {{ locationFeedbackMessage }}
                   </span>
+                  <LocationPinPicker v-model="newListingPin" :address="newListingLocation" />
                 </div>
               </div>
 
@@ -801,7 +802,7 @@
                 <div class="form-row">
                   <div class="form-group">
                     <label>Price ($/mo)</label>
-                    <input type="number" v-model="newListingPrice" class="form-input" min="0" />
+                    <input type="number" v-model="newListingPrice" class="form-input" min="0" placeholder="Monthly rent in USD" />
                   </div>
                   <div class="form-group">
                     <label>Square Footage (sqft)</label>
@@ -907,7 +908,7 @@
 
               <!-- Action Area -->
               <div class="create-action-area">
-                <button class="btn-publish" @click="publishListing" :disabled="!isFormValid || isPublishing" :title="!isFormValid ? 'Please fill out all required fields and upload at least 3 images' : ''">
+                <button class="btn-publish" @click="publishListing" :disabled="!isFormValid || isPublishing" :title="!isFormValid ? 'Please fill out all required fields, place the map pin and upload at least 3 images' : ''">
                   {{ isPublishing ? 'Publishing...' : 'Publish Listing' }}
                 </button>
               </div>
@@ -1134,6 +1135,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { properties } from '../../store.js'
 import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import { getCurrentCoordinates, reverseGeocodeCoordinates } from '../../services/locationService'
+import { toCoordinates } from '../../services/coordinates'
+import LocationPinPicker from '../../components/LocationPinPicker.vue'
 import html2pdf from 'html2pdf.js'
 import { db, storage, auth } from '../../firebase.js'
 import { collection, addDoc, serverTimestamp, doc, deleteDoc, getDocs, updateDoc, setDoc, query, where } from 'firebase/firestore'
@@ -1160,9 +1163,10 @@ async function handleUseCurrentLocation() {
 
   try {
     const coords = await getCurrentCoordinates()
+    newListingPin.value = toCoordinates(coords.lat, coords.lng)
     const geoResult = await reverseGeocodeCoordinates(coords.lat, coords.lng)
     newListingLocation.value = geoResult.formattedAddress
-    locationFeedbackMessage.value = `✓ Address identified (${geoResult.formattedAddress}). You can adjust manually if needed.`
+    locationFeedbackMessage.value = `✓ Pin placed where you are now (${geoResult.formattedAddress}). Move it if you are not at the property.`
     locationFeedbackType.value = 'success'
   } catch (err) {
     locationFeedbackMessage.value = err.message || 'Could not detect location. Please type manually.'
@@ -1529,7 +1533,9 @@ const filteredRentalProperties = computed(() => {
 
 const newListingName = ref('')
 const newListingLocation = ref('')
-const newListingPrice = ref(250)
+// Map position chosen by the landlord: { lat, lng } or null. Never guessed.
+const newListingPin = ref(null)
+const newListingPrice = ref('')
 const newListingType = ref('Apartment')
 const newListingBedrooms = ref(1)
 const newListingBeds = ref(1)
@@ -1570,7 +1576,7 @@ async function generateAIDescription() {
     `• Accommodates up to ${pax} guests comfortably\n` +
     `• Premium amenities including: ${amenities}\n\n` +
     `Designed for both comfort and style, this property offers a premium living experience. Whether you're looking to relax or entertain, the modern finishes provide the perfect backdrop for your lifestyle.\n\n` +
-    `💰 Available for just $${price} / ${period === 'Short-term' ? 'night' : 'month'}!\n\n` +
+    (price ? `💰 Available for just $${price} / ${period === 'Short-term' ? 'night' : 'month'}!\n\n` : '') +
     `Don't miss out on making this exceptional property your next home. Contact us today to learn more!`
     
   newListingDescription.value = generatedText
@@ -1610,6 +1616,7 @@ const isPublishing = ref(false)
 const isFormValid = computed(() => {
   return newListingName.value.trim() !== '' &&
          newListingLocation.value.trim() !== '' &&
+         newListingPin.value !== null &&
          newListingPrice.value !== '' && newListingPrice.value > 0 &&
          newListingSqft.value !== '' && newListingSqft.value > 0 &&
          newListingBedrooms.value !== '' && newListingBedrooms.value > 0 &&
@@ -1710,6 +1717,10 @@ async function publishListing() {
     triggerToast("Please add a description for the listing.")
     return
   }
+  if (!newListingPin.value || !(Number(newListingPrice.value) > 0)) {
+    triggerToast("Please enter the monthly price and place the map pin.")
+    return
+  }
 
   isPublishing.value = true
   triggerToast("Publishing listing... please wait.")
@@ -1737,11 +1748,11 @@ async function publishListing() {
 
     const newProperty = {
       name: newListingName.value,
-      price: newListingPrice.value || 250,
+      price: Number(newListingPrice.value),
       type: newListingType.value,
       location: newListingLocation.value || 'Phnom Penh',
-      lat: 11.5750 + (Math.random() - 0.5) * 0.05,
-      lng: 104.8850 + (Math.random() - 0.5) * 0.05,
+      lat: newListingPin.value.lat,
+      lng: newListingPin.value.lng,
       bedrooms: newListingBedrooms.value,
       beds: newListingBeds.value,
       baths: newListingBaths.value,
@@ -1777,7 +1788,9 @@ async function publishListing() {
     // Reset Form
     newListingName.value = ''
     newListingLocation.value = ''
-    newListingPrice.value = 250
+    newListingPin.value = null
+    newListingPrice.value = ''
+    locationFeedbackMessage.value = ''
     newListingType.value = 'Apartment'
     newListingBedrooms.value = 1
     newListingBeds.value = 1

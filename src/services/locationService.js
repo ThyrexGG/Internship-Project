@@ -3,6 +3,8 @@
  * Context-aware geolocation with graceful degradation and offline district mapping.
  */
 
+import { parseGeocodeResult } from './coordinates.js'
+
 // Reference coordinate centers for Phnom Penh districts
 export const DISTRICT_CENTERS = [
   { name: 'Chroy Chongva', lat: 11.5900, lng: 104.9300 },
@@ -70,6 +72,26 @@ export function getCurrentCoordinates(options = {}) {
       defaultOptions
     )
   })
+}
+
+/**
+ * Find the map position of a typed address (OpenStreetMap Nominatim, Cambodia only).
+ * Resolves to null when nothing matches. Call only on a button press: Nominatim does not
+ * allow search-as-you-type.
+ */
+export async function forwardGeocodeAddress(address) {
+  const query = String(address || '').trim()
+  if (!query) return null
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 6000)
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kh&q=${encodeURIComponent(query)}`
+    const res = await fetch(url, { signal: controller.signal, headers: { 'Accept-Language': 'en' } })
+    if (!res.ok) throw new Error(`Address search failed (${res.status})`)
+    return parseGeocodeResult(await res.json())
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
 
 /**

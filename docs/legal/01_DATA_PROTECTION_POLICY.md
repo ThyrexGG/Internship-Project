@@ -116,7 +116,7 @@ Fill every name below in Week 4 and record it in the team contract. Each role ha
 
 - **Admins:** `admin@homesweet.com`, `thyrexgg@gmail.com`, `tesbonnathyrak@gmail.com` (added 2026-11-20; all only count if the email is **verified**), or `users/{uid}.role == 'admin'` (see `firestore.rules`). Keep this list to the named admin-access owner's approved members.
 - **Admin console gate (changed):** the visible PIN is removed. The console now opens only for a signed-in account that is an admin by email (verified) or role. This check in the browser is a convenience; `firestore.rules` and `storage.rules` re-check on every request. **After deploying the rules, `admin@homesweet.com` will lose admin access unless its email is verified or its `users` document has `role: 'admin'`.** `thyrexgg@gmail.com` (Google sign-in) is unaffected.
-- **Processors:** Google Firebase (Auth, Firestore, Storage), Google Maps / Vision (Vision only in `live`), OpenStreetMap Nominatim (coordinates only), Google Fonts (IP address), Cloudinary (legacy, confirm still used). **No data-processing agreements signed.** Firebase project region: **confirm** in the console (not recorded in the repo).
+- **Processors:** Google Firebase (Auth, Firestore, Storage), Google Maps / Vision (Vision only in `live`), OpenStreetMap (Nominatim: coordinates or a typed listing address; map tiles on the listing form: IP address and area viewed), Google Fonts (IP address), Cloudinary (legacy, confirm still used). **No data-processing agreements signed.** Firebase project region: **confirm** in the console (not recorded in the repo).
 
 ---
 

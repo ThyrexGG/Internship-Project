@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { findListing, isRemoteListingId, normalizeListing, PLACEHOLDER_IMAGE } from '../src/services/listingLookup.js'
 import { checkPanoramaShape, panoramaTargetSize, PANORAMA_MAX_WIDTH } from '../src/services/panorama.js'
+import { toCoordinates, parseGeocodeResult } from '../src/services/coordinates.js'
 import { buildReport, groupReports, REPORT_REASONS, REPORT_DETAILS_MAX } from '../src/services/reports.js'
 
 const list = [{ id: 1, name: 'Sample one' }, { id: 3, name: 'Sample three' }, { id: 'abc123', name: 'Real' }]
@@ -70,4 +71,18 @@ test('reports are grouped by listing, newest first', () => {
   assert.equal(groups.a.length, 2)
   assert.equal(groups.a[0].createdAt, '2026-11-03')
   assert.equal(groups.b.length, 1)
+})
+
+test('a map position is kept only when both numbers are real', () => {
+  assert.deepEqual(toCoordinates('11.5621', 104.916), { lat: 11.5621, lng: 104.916 })
+  for (const [lat, lng] of [[null, 104], ['', 104], [11, undefined], ['abc', 104], [91, 0], [0, 181]]) {
+    assert.equal(toCoordinates(lat, lng), null, `${lat},${lng}`)
+  }
+})
+
+test('an address that is not found gives no position', () => {
+  assert.equal(parseGeocodeResult([]), null)
+  assert.equal(parseGeocodeResult(null), null)
+  assert.equal(parseGeocodeResult([{ display_name: 'No numbers' }]), null)
+  assert.deepEqual(parseGeocodeResult([{ lat: '11.5', lon: '104.9', display_name: 'Test street' }]), { lat: 11.5, lng: 104.9, label: 'Test street' })
 })

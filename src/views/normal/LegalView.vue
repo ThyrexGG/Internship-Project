@@ -90,7 +90,8 @@
           <li>
             <strong>Service providers (processors):</strong> we run on Google Firebase (authentication, database, file
             storage), which stores data on Google's servers, possibly outside Cambodia. Map and place features use
-            Google Maps and OpenStreetMap when you use location search.
+            Google Maps and OpenStreetMap when you use location search or place a listing on the map. OpenStreetMap
+            then receives the address you search for, your internet address and the area of the map you view.
           </li>
         </ul>
         <p>We will disclose data to authorities only where the law requires it.</p>
