@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findListing, isRemoteListingId, normalizeListing, PLACEHOLDER_IMAGE } from '../src/services/listingLookup.js'
+import { findListing, isRemoteListingId, normalizeListing, PLACEHOLDER_IMAGE, mergeListings, withinPrice } from '../src/services/listingLookup.js'
 import { checkPanoramaShape, panoramaTargetSize, PANORAMA_MAX_WIDTH } from '../src/services/panorama.js'
 import { toCoordinates, parseGeocodeResult } from '../src/services/coordinates.js'
 import { buildReport, groupReports, REPORT_REASONS, REPORT_DETAILS_MAX } from '../src/services/reports.js'
@@ -85,4 +85,20 @@ test('an address that is not found gives no position', () => {
   assert.equal(parseGeocodeResult(null), null)
   assert.equal(parseGeocodeResult([{ display_name: 'No numbers' }]), null)
   assert.deepEqual(parseGeocodeResult([{ lat: '11.5', lon: '104.9', display_name: 'Test street' }]), { lat: 11.5, lng: 104.9, label: 'Test street' })
+})
+
+test('reloading never shows a listing twice and keeps samples last', () => {
+  const samples = [{ id: 1, name: 'Sample' }]
+  const first = mergeListings(samples, [{ id: 'a', data: { name: 'Real' } }])
+  const again = mergeListings([{ ...first[0], liked: true }, ...samples], [{ id: 'a', data: { name: 'Real, renamed' } }])
+  assert.deepEqual(again.map(p => p.id), ['a', 1])
+  assert.equal(again[0].name, 'Real, renamed')
+  assert.equal(again[0].liked, true)
+})
+
+test('cheap and expensive rooms show until the price filter is moved', () => {
+  assert.equal(withinPrice(40, 50, 610), true)
+  assert.equal(withinPrice(900, 50, 610), true)
+  assert.equal(withinPrice(40, 60, 610), false)
+  assert.equal(withinPrice(900, 50, 300), false)
 })

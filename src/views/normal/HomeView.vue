@@ -1436,6 +1436,7 @@ import TrustBadge from '../../components/TrustBadge.vue'
 import NotificationDropdown from '../../components/NotificationDropdown.vue'
 import RentalDashboard from '../../components/RentalDashboard.vue'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
+import { mergeListings, withinPrice } from '../../services/listingLookup'
 import { auth, db, storage } from '../../firebase'
 import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter, deleteField } from 'firebase/firestore'
 import { checkAge, MIN_AGE } from '../../config/legal'
@@ -1500,28 +1501,7 @@ const loadMoreProperties = async () => {
     
     lastPropertyDoc.value = querySnapshot.docs[querySnapshot.docs.length - 1];
     
-    const fetchedProperties = [];
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      if (!data.images || data.images.length === 0) {
-        data.images = ['/homesweet/c02ffd00-ccf6-448e-a21c-6202e14a9340.jpeg'];
-        data.image = data.images[0];
-      }
-      data.activeSlide = 0;
-      fetchedProperties.push({ id: doc.id, ...data });
-    });
-    
-    fetchedProperties.sort((a, b) => {
-      if (a.createdAt && b.createdAt) {
-        return b.createdAt.toMillis() - a.createdAt.toMillis();
-      }
-      return 0;
-    });
-
-    const demoProperties = properties.value.filter(p => typeof p.id === 'number');
-    const existingFetchedProperties = properties.value.filter(p => typeof p.id === 'string');
-    
-    properties.value = [...existingFetchedProperties, ...fetchedProperties, ...demoProperties];
+    properties.value = mergeListings(properties.value, querySnapshot.docs.map(d => ({ id: d.id, data: d.data() })));
     
     if (querySnapshot.docs.length < 10) {
        hasMoreProperties.value = false;
@@ -2789,7 +2769,7 @@ const filteredProperties = computed(() => {
     })
   }
   
-  list = list.filter(p => p.price >= state.priceMin && p.price <= state.priceMax)
+  list = list.filter(p => withinPrice(p.price, state.priceMin, state.priceMax))
   
   if (state.bedrooms > 0) list = list.filter(p => (p.bedrooms || p.beds) >= state.bedrooms)
   if (state.beds > 0) list = list.filter(p => p.beds >= state.beds)

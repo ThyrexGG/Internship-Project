@@ -867,6 +867,8 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
+import { loadRealListings } from '../../services/listings'
+import { withinPrice } from '../../services/listingLookup'
 import TrustBadge from '../../components/TrustBadge.vue'
 import { auth, db } from '../../firebase'
 import { doc, getDoc } from 'firebase/firestore'
@@ -981,14 +983,14 @@ const filteredProperties = computed(() => {
   return properties.value.filter(p => {
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase()
-      const matchName = p.name.toLowerCase().includes(q)
-      const matchLoc = p.location.toLowerCase().includes(q)
+      const matchName = String(p.name || '').toLowerCase().includes(q)
+      const matchLoc = String(p.location || '').toLowerCase().includes(q)
       if (!matchName && !matchLoc) return false
     }
     if (filterState.value.type !== 'Any type') {
-      if (p.type !== filterState.value.type.toLowerCase()) return false
+      if (String(p.type || '').toLowerCase() !== filterState.value.type.toLowerCase()) return false
     }
-    if (p.price < filterState.value.priceMin || p.price > filterState.value.priceMax) return false
+    if (!withinPrice(p.price, filterState.value.priceMin, filterState.value.priceMax)) return false
     if (filterState.value.period !== 'Any' && p.period !== filterState.value.period) return false
     return true
   })
@@ -1029,6 +1031,8 @@ const calculatedCommute = computed(() => {
 })
 
 onMounted(() => {
+  loadRealListings().catch(err => console.warn('Published listings not loaded:', err.code || err.message))
+
   // Check auth for avatar
   onAuthStateChanged(auth, async (user) => {
     if (user) {
