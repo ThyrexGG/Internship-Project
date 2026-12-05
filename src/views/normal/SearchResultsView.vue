@@ -111,6 +111,8 @@
           </p>
         </div>
 
+        <button type="button" class="btn-show-map" @click="toggleFullScreenMap">Show map</button>
+
         <!-- Horizontal Property Cards Feed -->
         <div class="plum-cards-list">
           <article 
@@ -2456,6 +2458,32 @@ watch(filteredProperties, () => {
 
 .btn-floating-filter:hover {
   background: #f8fafc;
+}
+
+/* Only where the split view has no room for the map */
+.btn-show-map {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 50px;
+  background: #5C4E4E;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(42, 36, 33, 0.3);
+}
+
+@media (max-width: 1024px) {
+  .btn-show-map {
+    display: block;
+  }
 }
 
 .btn-show-list {

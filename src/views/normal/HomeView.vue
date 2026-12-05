@@ -1210,9 +1210,8 @@
     </main>
 
     <!-- Bottom Nav -->
-    <div class="bottom-nav-interaction-group" :class="{ 'mobile-visible': mobileHotbarVisible }">
-      <div class="thin-bar-trigger" @click="mobileHotbarVisible = !mobileHotbarVisible"></div>
-      <nav class="bottom-nav auto-hide" :class="{ 'mobile-visible': mobileHotbarVisible }">
+    <div class="bottom-nav-interaction-group">
+      <nav class="bottom-nav">
         <button v-for="tab in tabs" :key="tab.id" class="nav-tab" :class="{ active: activeTab === tab.id }" @click="tab.id === 'messages' ? $router.push('/chat') : activeTab = tab.id">
           <component :is="tab.icon" />
           <span>{{ tab.label }}</span>
@@ -2254,7 +2253,6 @@ const demoFeedPosts = [
 const feedPosts = ref([...demoFeedPosts])
 
 // --- Discover People State ---
-const mobileHotbarVisible = ref(false)
 const showMobileDiscover = ref(false)
 const discoverSearchInput = ref('')
 const discoverSearchActive = ref('')
@@ -6018,46 +6016,9 @@ const filteredProperties = computed(() => {
 .composer-row input::placeholder { color: #888888 !important; }
 .card-carousel { background: #e0e0e0 !important; }
 
-/* --- Bottom Nav Thin Bar Hover Interaction (Desktop) --- */
+/* The bottom tab bar is always visible (it used to hide until hovered) */
 .bottom-nav-interaction-group {
   display: contents;
-}
-
-.thin-bar-trigger {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 40px;
-  z-index: 110;
-  cursor: default;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 6px;
-}
-
-.thin-bar-trigger::after {
-  content: '';
-  width: 100px;
-  height: 5px;
-  background: rgba(92, 78, 78, 0.6);
-  border-radius: 5px;
-  transition: opacity 0.3s;
-}
-
-.bottom-nav.auto-hide {
-  transform: translate(-50%, calc(100% + 20px)) !important;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  z-index: 105 !important;
-}
-
-.bottom-nav-interaction-group:hover .bottom-nav.auto-hide {
-  transform: translate(-50%, 0) !important;
-}
-
-.bottom-nav-interaction-group:hover .thin-bar-trigger::after {
-  opacity: 0;
 }
 
 /* --- Responsive & Mobile Bottom Nav Overrides --- */
@@ -6073,12 +6034,6 @@ const filteredProperties = computed(() => {
     flex: 1 !important;
     min-width: 0 !important;
     padding: 6px 2px !important;
-  }
-  .bottom-nav.auto-hide {
-    transform: translate(-50%, 0) !important;
-  }
-  .thin-bar-trigger {
-    display: none !important;
   }
 }
 
@@ -6104,14 +6059,6 @@ const filteredProperties = computed(() => {
   }
   .tag:focus::before {
     opacity: 1 !important; visibility: visible !important; transform: translateX(-50%) translateY(6px) !important;
-  }
-
-  /* Make bottom-nav permanently visible on touch/mobile devices */
-  .bottom-nav.auto-hide {
-    transform: translate(-50%, 0) !important;
-  }
-  .thin-bar-trigger {
-    display: none !important;
   }
 }
 
