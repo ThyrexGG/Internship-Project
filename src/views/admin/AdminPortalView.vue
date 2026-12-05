@@ -192,10 +192,6 @@
                 </svg>
                 <input v-model="dashboardSearch" type="text" placeholder="Search" class="search-pill-input" />
               </div>
-
-              <button class="btn-primary-action" @click="showUploadModal = true">
-                Add New agreement
-              </button>
             </div>
 
             <div class="dashboard-grid">
@@ -220,7 +216,7 @@
                 </div>
 
                 <div v-if="filteredAgreements.length === 0" class="empty-state-card">
-                  <p>No agreements found matching your search.</p>
+                  <p>{{ dashboardSearch ? 'No agreements match your search.' : 'No agreements yet.' }}</p>
                 </div>
               </div>
 
@@ -229,43 +225,18 @@
                 <div class="metrics-section">
                   <h3 class="section-title">System Performance</h3>
                   <div class="metrics-grid">
-                    <div class="metric-card">
+                    <div v-for="metric in metrics" :key="metric.label" class="metric-card">
                       <div class="metric-header">
-                        <span class="metric-label">Landlords</span>
-                        <span class="metric-trend ok">ok</span>
+                        <span class="metric-label">{{ metric.label }}</span>
                       </div>
-                      <div class="metric-value">{{ performanceStats.landlords }}</div>
-                    </div>
-
-                    <div class="metric-card">
-                      <div class="metric-header">
-                        <span class="metric-label">Tenants</span>
-                        <span class="metric-trend positive">+30%</span>
-                      </div>
-                      <div class="metric-value">{{ performanceStats.tenants || performanceStats.students }}</div>
-                    </div>
-
-                    <div class="metric-card">
-                      <div class="metric-header">
-                        <span class="metric-label">Revenue</span>
-                        <span class="metric-trend positive">+50%</span>
-                      </div>
-                      <div class="metric-value">{{ performanceStats.revenue }}</div>
-                    </div>
-
-                    <div class="metric-card">
-                      <div class="metric-header">
-                        <span class="metric-label">Properties</span>
-                        <span class="metric-trend positive">+20%</span>
-                      </div>
-                      <div class="metric-value">{{ performanceStats.properties }}</div>
+                      <div class="metric-value">{{ metric.value }}</div>
                     </div>
                   </div>
                 </div>
 
                 <!-- System Activity Logs matching mockup media_1788721171162.png -->
                 <div class="logs-section">
-                  <h3 class="section-title">System Activity Logs</h3>
+                  <h3 class="section-title">Your actions this session</h3>
                   <div class="logs-table-container">
                     <table class="logs-table">
                       <tbody>
@@ -275,6 +246,7 @@
                           <td class="log-unit">{{ log.unit }}</td>
                           <td class="log-id">ID: {{ log.id }}</td>
                         </tr>
+                        <tr v-if="!activityLogs.length"><td class="log-action">Nothing yet.</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -283,219 +255,29 @@
             </div>
           </div>
 
-          <!-- ─── TAB 2: LANDLORDS (Table & Landlord Application Form) ─── -->
-          <div v-else-if="activeTab === 'landlords'" class="tab-pane">
-            
-            <!-- VIEW A: LANDLORDS TABLE matching media_1788721203039.png -->
-            <template v-if="!showLandlordForm">
-              <div class="pane-top-row">
-                <div class="search-pill-container">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                  </svg>
-                  <input v-model="landlordSearch" type="text" placeholder="Search" class="search-pill-input" />
-                </div>
-
-                <button class="btn-primary-action" @click="showLandlordForm = true">
-                  Add New Landlord
-                </button>
+          <!-- ─── TAB 2 & 3: MEMBER ACCOUNTS ─── -->
+          <div v-else-if="activeTab === 'landlords' || activeTab === 'tenants' || activeTab === 'renters'" class="tab-pane">
+            <div class="pane-top-row">
+              <div class="search-pill-container">
+                <input v-model="memberSearch" type="text" placeholder="Search name or email" class="search-pill-input" />
               </div>
-
-              <div class="data-table-card">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Property Address</th>
-                      <th>Tenant</th>
-                      <th>Start Date</th>
-                      <th>End Date</th>
-                      <th>Duration</th>
-                      <th>Price</th>
-                      <th>Payment Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(item, idx) in filteredLandlords" :key="idx">
-                      <td class="cell-primary">{{ item.address }}</td>
-                      <td>{{ item.tenant }}</td>
-                      <td>{{ item.startDate }}</td>
-                      <td>{{ item.endDate }}</td>
-                      <td>{{ item.duration }}</td>
-                      <td class="cell-price">${{ item.price }}</td>
-                      <td>
-                        <span class="status-pill" :class="item.paymentStatus.toLowerCase()">
-                          {{ item.paymentStatus }}
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </template>
-
-            <!-- VIEW B: LANDLORD APPLICATION FORM matching media_1788721287240.png -->
-            <template v-else>
-              <div class="form-pane-container">
-                <div class="form-header-bar">
-                  <button class="btn-back-text" @click="showLandlordForm = false">
-                    ← Back to Landlord Table
-                  </button>
-                  <h2 class="form-main-heading">Landlord Application Form</h2>
-                </div>
-
-                <form @submit.prevent="submitLandlordForm" class="styled-admin-form">
-                  <!-- Section 1 -->
-                  <div class="form-banner-title">Landlord Information</div>
-                  <div class="form-row two-col">
-                    <input v-model="newLandlord.firstName" type="text" placeholder="First name" required class="form-input-box" />
-                    <input v-model="newLandlord.lastName" type="text" placeholder="Last name" required class="form-input-box" />
-                  </div>
-                  <div class="form-row single-col">
-                    <input v-model="newLandlord.email" type="email" placeholder="Enter Email" required class="form-input-box" />
-                  </div>
-                  <div class="form-row single-col">
-                    <input v-model="newLandlord.phone" type="tel" placeholder="Enter Phone Number" required class="form-input-box" />
-                  </div>
-
-                  <!-- Section 2 -->
-                  <div class="form-banner-title">Property Details</div>
-                  <div class="form-row two-col">
-                    <input v-model="newLandlord.propertyName" type="text" placeholder="Property Name" required class="form-input-box" />
-                    <input v-model="newLandlord.propertyAddress" type="text" placeholder="Property Address" required class="form-input-box" />
-                  </div>
-                  <div class="form-row two-col">
-                    <input v-model="newLandlord.startDate" type="date" placeholder="Start Date" required class="form-input-box" />
-                    <input v-model="newLandlord.endDate" type="date" placeholder="End Date" required class="form-input-box" />
-                  </div>
-                  <div class="form-row single-col">
-                    <input v-model="newLandlord.propertyPrice" type="number" placeholder="Property Price ($)" required class="form-input-box" />
-                  </div>
-
-                  <!-- Section 3 -->
-                  <div class="form-banner-title">Payment Method</div>
-                  <div class="checkbox-row">
-                    <label class="check-box-item">
-                      <input type="checkbox" v-model="newLandlord.paymentMethods.cash" />
-                      <span>Cash</span>
-                    </label>
-                    <label class="check-box-item">
-                      <input type="checkbox" v-model="newLandlord.paymentMethods.online" />
-                      <span>Online</span>
-                    </label>
-                    <label class="check-box-item">
-                      <input type="checkbox" v-model="newLandlord.paymentMethods.others" />
-                      <span>Others</span>
-                    </label>
-                  </div>
-
-                  <div class="form-submit-row">
-                    <button type="button" class="btn-cancel" @click="showLandlordForm = false">Cancel</button>
-                    <button type="submit" class="btn-primary-action" :disabled="isSubmittingForm">
-                      {{ isSubmittingForm ? 'Saving...' : 'Register Landlord' }}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </template>
-          </div>
-
-          <!-- ─── TAB 3: TENANTS (Table & Tenant Application Form) ─── -->
-          <div v-else-if="activeTab === 'tenants' || activeTab === 'renters'" class="tab-pane">
-            
-            <!-- VIEW A: TENANTS TABLE matching media_1788721211364.png -->
-            <template v-if="!showTenantForm">
-              <div class="pane-top-row">
-                <div class="search-pill-container">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                  </svg>
-                  <input v-model="tenantSearch" type="text" placeholder="Search" class="search-pill-input" />
-                </div>
-
-                <button class="btn-primary-action" @click="showTenantForm = true">
-                  Add New Tenant
-                </button>
-              </div>
-
-              <div class="data-table-card">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Property Address</th>
-                      <th>Tenant</th>
-                      <th>Start Date</th>
-                      <th>End Date</th>
-                      <th>Duration</th>
-                      <th>Price</th>
-                      <th>Payment Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(item, idx) in filteredTenants" :key="idx">
-                      <td class="cell-primary">{{ item.address }}</td>
-                      <td>{{ item.tenant }}</td>
-                      <td>{{ item.startDate }}</td>
-                      <td>{{ item.endDate }}</td>
-                      <td>{{ item.duration }}</td>
-                      <td class="cell-price">${{ item.price }}</td>
-                      <td>
-                        <span class="status-pill" :class="item.paymentStatus.toLowerCase()">
-                          {{ item.paymentStatus }}
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </template>
-
-            <!-- VIEW B: TENANT APPLICATION FORM matching media_1788721294632.png -->
-            <template v-else>
-              <div class="form-pane-container">
-                <div class="form-header-bar">
-                  <button class="btn-back-text" @click="showTenantForm = false">
-                    ← Back to Tenant Table
-                  </button>
-                  <h2 class="form-main-heading">Tenant Application Form</h2>
-                </div>
-
-                <form @submit.prevent="submitTenantForm" class="styled-admin-form">
-                  <!-- Section 1 -->
-                  <div class="form-banner-title">Tenant Information</div>
-                  <div class="form-row two-col">
-                    <input v-model="newTenant.firstName" type="text" placeholder="First name" required class="form-input-box" />
-                    <input v-model="newTenant.lastName" type="text" placeholder="Last name" required class="form-input-box" />
-                  </div>
-                  <div class="form-row single-col">
-                    <input v-model="newTenant.email" type="email" placeholder="Enter Email" required class="form-input-box" />
-                  </div>
-                  <div class="form-row single-col">
-                    <input v-model="newTenant.phone" type="tel" placeholder="Enter Phone Number" required class="form-input-box" />
-                  </div>
-
-                  <!-- Section 2 -->
-                  <div class="form-banner-title">Property Details</div>
-                  <div class="form-row two-col">
-                    <input v-model="newTenant.propertyName" type="text" placeholder="Property Name" required class="form-input-box" />
-                    <input v-model="newTenant.propertyAddress" type="text" placeholder="Property Address" required class="form-input-box" />
-                  </div>
-                  <div class="form-row two-col">
-                    <input v-model="newTenant.startDate" type="date" placeholder="Start Date" required class="form-input-box" />
-                    <input v-model="newTenant.endDate" type="date" placeholder="End Date" required class="form-input-box" />
-                  </div>
-                  <div class="form-row single-col">
-                    <input v-model="newTenant.propertyPrice" type="number" placeholder="Property Price ($)" required class="form-input-box" />
-                  </div>
-
-                  <div class="form-submit-row">
-                    <button type="button" class="btn-cancel" @click="showTenantForm = false">Cancel</button>
-                    <button type="submit" class="btn-primary-action" :disabled="isSubmittingForm">
-                      {{ isSubmittingForm ? 'Saving...' : 'Register Tenant' }}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </template>
+            </div>
+            <h2 class="sub-pane-title">{{ activeTab === 'landlords' ? 'Landlord accounts' : 'Tenant accounts' }} ({{ filteredMembers.length }})</h2>
+            <p v-if="loadError" role="alert">{{ loadError }}</p>
+            <div class="table-card-wrapper">
+              <table class="verif-table">
+                <thead><tr><th>Name</th><th>Email</th><th>Verification</th><th>Joined</th></tr></thead>
+                <tbody>
+                  <tr v-for="member in filteredMembers" :key="member.id" class="verif-table-row">
+                    <td>{{ member.name }}</td>
+                    <td>{{ member.email }}</td>
+                    <td>{{ member.verification }}</td>
+                    <td>{{ member.joined }}</td>
+                  </tr>
+                  <tr v-if="!filteredMembers.length"><td colspan="4">No accounts to show.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <!-- ─── TAB 4: HOUSE / PROPERTY LISTINGS ─── -->
@@ -507,10 +289,6 @@
                 </svg>
                 <input v-model="propertySearch" type="text" placeholder="Search property name or district..." class="search-pill-input" />
               </div>
-
-              <button class="btn-primary-action" @click="showAddPropertyModal = true">
-                Add New Property
-              </button>
             </div>
 
             <!-- Property Filter Toolbar (Section 8) -->
@@ -551,7 +329,7 @@
               <div class="filter-group">
                 <label>Sort Order</label>
                 <select v-model="propertySort" class="filter-select">
-                  <option value="newest">Featured / Match</option>
+                  <option value="newest">Newest first</option>
                   <option value="price_asc">Price: Low to High</option>
                   <option value="price_desc">Price: High to Low</option>
                   <option value="alpha">Alphabetical</option>
@@ -570,7 +348,7 @@
 
             <div class="sub-pane-header-row">
               <h2 class="sub-pane-title">Property Listings ({{ filteredProperties.length }})</h2>
-              <span class="results-count-text">Showing active inventory</span>
+              <span class="results-count-text">Real listings first, then sample listings</span>
             </div>
 
             <!-- 3-Column Properties Grid matching mockup media_1788721279915.png -->
@@ -590,19 +368,19 @@
                     <span class="prop-price-tag">${{ prop.price }}/mo</span>
                   </div>
                   <div class="prop-specs-line">
-                    <span>{{ prop.beds }} Beds &bull; {{ prop.baths }} Baths &bull; {{ prop.sqft }} sqft</span>
+                    <span>{{ prop.beds }} Beds &bull; {{ prop.baths }} Baths &bull; {{ prop.sqft }} m²</span>
                   </div>
                   <div class="prop-landlord-line">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                     </svg>
-                    <span>Landlord ID: {{ String(prop.id).padStart(3, '0') }}</span>
+                    <span>{{ isSampleListing(prop) ? 'Sample listing' : 'Landlord: ' + (prop.contactName || 'Name not provided') }}</span>
                   </div>
                   <div class="prop-card-actions">
                     <button class="btn-view-detail" @click="$router.push(`/property/${prop.id}`)">
                       View detail
                     </button>
-                    <button class="btn-chat-icon" @click="$router.push({ path: '/chat', query: { landlordId: `landlord_${prop.id}`, contact: `${prop.name} Host` } })" title="Message Landlord">
+                    <button v-if="!isSampleListing(prop) && prop.ownerId" class="btn-chat-icon" @click="$router.push({ path: '/chat', query: { landlordId: prop.ownerId, contact: prop.contactName || 'Landlord' } })" title="Message Landlord">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                       </svg>
@@ -825,7 +603,7 @@
             <h2 class="sub-pane-title">Help &amp; Documentation</h2>
             <div class="static-card">
               <h3>Admin Quick Reference</h3>
-              <p>Welcome to the HomeSweet SuperAdmin panel. As an administrator you can manage lease agreements, oversee tenant & landlord applications, add properties, and monitor platform activity in real time.</p>
+              <p>Here you can review identity verification requests, record listing checks, read listing reports and see member accounts.</p>
               <div class="quick-links-list">
                 <div class="quick-item">
                   <strong>Agreement Management:</strong> Click on any agreement card in the Dashboard to preview or print the official lease contract.
@@ -851,13 +629,11 @@
 
           <!-- ─── TAB 7: ACCOUNT STATUS ─── -->
           <div v-else-if="activeTab === 'account_status'" class="tab-pane">
-            <h2 class="sub-pane-title">System &amp; Account Status</h2>
+            <h2 class="sub-pane-title">Account Status</h2>
             <div class="static-card">
-              <h3>HomeSweet Core Services</h3>
-              <p>Firebase Authentication: <span class="badge-active">ONLINE</span></p>
-              <p>Cloud Firestore Database: <span class="badge-active">SYNCHRONIZED</span></p>
-              <p>Google Maps API: <span class="badge-active">ACTIVE</span></p>
-              <p>Vision OCR & Biometric Engine: <span class="badge-active">OPERATIONAL</span></p>
+              <h3>Signed in</h3>
+              <p>{{ signedInEmail || 'Not signed in' }}</p>
+              <p>Identity verification is in {{ KYC_MODE }} mode.</p>
             </div>
           </div>
 
@@ -904,187 +680,24 @@
           </button>
         </div>
 
-        <!-- Rendered Contract Document matching mockup media_1788721182103.png -->
-        <div class="contract-doc" id="agreement-preview-doc">
-          <div class="contract-header">
-            <div class="doc-logo-box">
-              <div class="doc-badge-icon">T.</div>
-              <span class="doc-domain">www.template.net</span>
-            </div>
-            <div class="doc-contact-info">
-              yourinfo@emailaddress.com<br/>
-              322 555 7777
-            </div>
-          </div>
-
-          <div class="contract-banner-bar"></div>
-
+        <div class="contract-doc" id="agreement-preview-doc" v-if="activeAgreement">
           <div class="contract-body">
-            <h3 class="contract-heading">RENTAL CONTRACT LETTER LAYOUT</h3>
-
-            <div class="contract-meta">
-              <p>[Date]: {{ activeAgreement?.date || '2026-01-22' }}</p>
-              <p>[Tenant's Name]: <strong>{{ activeAgreement?.tenant || 'Demo Tenant' }}</strong></p>
-              <p>[Tenant's Address]: Phnom Penh Toul Kork, Cambodia</p>
-            </div>
-
-            <p class="contract-intro">
-              Dear {{ activeAgreement?.tenant || 'Tenant' }},<br/>
-              This letter serves as the official Rental Agreement between <strong>{{ activeAgreement?.landlord || 'Demo Owner' }}</strong> (the "Landlord") and <strong>{{ activeAgreement?.tenant || 'Demo Tenant' }}</strong> (the "Tenant") for the property located at <strong>Phnom Penh Toul Kork</strong>.
-            </p>
-
-            <p class="contract-intro">The terms of this agreement are as follows:</p>
-
+            <h3 class="contract-heading">Agreement summary</h3>
+            <p class="contract-intro">This is a record of terms, not a signed contract.</p>
             <ol class="contract-terms">
-              <li><strong>Lease Term:</strong> The lease will commence on <strong>2026-01-22</strong> and will continue until <strong>2026-06-22</strong> ({{ activeAgreement?.duration || '6 months' }}).</li>
-              <li><strong>Rent:</strong> The Tenant agrees to pay a monthly rent of <strong>$100.00</strong>, due on the 1st of each month.</li>
-              <li><strong>Security Deposit:</strong> A security deposit of <strong>$100.00</strong> is required, to be returned at the end of the lease term, subject to the terms of this agreement.</li>
-              <li><strong>Utilities:</strong> The Tenant will be responsible for all utility payments, including electricity, water, and gas, unless otherwise specified.</li>
-              <li><strong>Maintenance:</strong> The Tenant agrees to maintain the property in good condition and promptly inform the Landlord of any needed repairs.</li>
+              <li><strong>Landlord:</strong> {{ activeAgreement.landlord }}</li>
+              <li><strong>Tenant:</strong> {{ activeAgreement.tenant }}</li>
+              <li><strong>Property:</strong> {{ activeAgreement.propertyName || 'Not provided' }}</li>
+              <li><strong>Start date:</strong> {{ activeAgreement.startDate || 'Not provided' }}</li>
+              <li><strong>End date:</strong> {{ activeAgreement.endDate || 'Not provided' }}</li>
+              <li><strong>Monthly rent:</strong> {{ activeAgreement.monthlyRent != null ? '$' + activeAgreement.monthlyRent : 'Not provided' }}</li>
+              <li><strong>Security deposit:</strong> {{ activeAgreement.depositAmount != null ? '$' + activeAgreement.depositAmount : 'Not provided' }}</li>
             </ol>
-
-            <p class="contract-sign-notice">
-              <em>The Parties hereby agree to the terms and conditions outlined in this Agreement and such is demonstrated by their signatures below:</em>
-            </p>
-
-            <div class="contract-signatures">
-              <div class="sig-col">
-                <div class="sig-drawing">Signature</div>
-                <div class="sig-line"></div>
-                <p class="sig-name">[{{ activeAgreement?.tenant || "Tenant's Name" }}]</p>
-                <p class="sig-role">Tenant</p>
-              </div>
-
-              <div class="sig-col">
-                <div class="sig-drawing">Signature</div>
-                <div class="sig-line"></div>
-                <p class="sig-name">[{{ activeAgreement?.landlord || "Landlord's Name" }}]</p>
-                <p class="sig-role">Property Owner</p>
-              </div>
-            </div>
-
-            <div class="doc-footer-link">
-              Letter Templates @ Template.net
-            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════════
-         MODAL 2: RENTAL CONTRACT UPLOAD (media_1788721193512.png)
-    ══════════════════════════════════════════════════════════════ -->
-    <div v-if="showUploadModal" class="modal-backdrop" @click.self="showUploadModal = false">
-      <div class="modal-window upload-contract-window">
-        <div class="upload-modal-header">
-          <h2 class="upload-modal-title">Upload Photos</h2>
-          <button class="btn-close-x" @click="showUploadModal = false">✕</button>
-        </div>
-
-        <!-- Drag & Drop Box matching media_1788721193512.png -->
-        <div 
-          class="dropzone-box" 
-          @dragover.prevent="isDragging = true" 
-          @dragleave.prevent="isDragging = false" 
-          @drop.prevent="handleFileDrop"
-          @click="triggerFileInput"
-        >
-          <input 
-            type="file" 
-            ref="contractFileInputRef" 
-            accept="image/png, image/jpeg, application/pdf" 
-            style="display: none;" 
-            @change="handleFileSelect" 
-          />
-
-          <div class="cloud-icon-wrap">
-            <svg width="68" height="68" viewBox="0 0 24 24" fill="#BFDBFE" stroke="none">
-              <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
-            </svg>
-            <div class="cloud-arrow">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3">
-                <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
-              </svg>
-            </div>
-          </div>
-
-          <p class="dropzone-text" v-if="!uploadedContractFile">
-            Drop you file here or, <span class="browse-link">browse</span>
-          </p>
-          <p class="dropzone-text uploaded" v-else>
-            ✓ File attached: <strong>{{ uploadedContractFile.name }}</strong>
-          </p>
-          <p class="dropzone-sub">Supports: PNG, JPG</p>
-        </div>
-
-        <!-- Divider -->
-        <div class="or-divider">
-          <span class="or-line"></span>
-          <span class="or-text">or</span>
-          <span class="or-line"></span>
-        </div>
-
-        <!-- Import from URL -->
-        <div class="import-url-section">
-          <h4 class="url-section-title">Import from URL</h4>
-          <div class="url-input-row">
-            <input 
-              v-model="importUrlInput" 
-              type="text" 
-              placeholder="Add file URL" 
-              class="url-input-field" 
-            />
-            <button class="btn-url-upload" @click="handleUrlAttach">Upload</button>
-          </div>
-        </div>
-
-        <!-- Modal Actions -->
-        <div class="upload-modal-actions">
-          <button class="btn-cancel" @click="showUploadModal = false">Cancel</button>
-          <button class="btn-primary-action" @click="confirmUploadContract" :disabled="!uploadedContractFile && !importUrlInput">
-            Import
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ══════════════════════════════════════════════════════════════
-         MODAL 3: ADD PROPERTY MODAL
-    ══════════════════════════════════════════════════════════════ -->
-    <div v-if="showAddPropertyModal" class="modal-backdrop" @click.self="showAddPropertyModal = false">
-      <div class="modal-window add-prop-window">
-        <div class="upload-modal-header">
-          <h2 class="upload-modal-title">Add New Property</h2>
-          <button class="btn-close-x" @click="showAddPropertyModal = false">✕</button>
-        </div>
-
-        <form @submit.prevent="submitNewProperty" class="styled-admin-form modal-form-body">
-          <div class="form-row single-col">
-            <input v-model="newPropertyData.name" type="text" placeholder="Property Title (e.g. Lotus Residence)" required class="form-input-box" />
-          </div>
-          <div class="form-row two-col">
-            <input v-model="newPropertyData.location" type="text" placeholder="Location (e.g. Toul Kork, Phnom Penh)" required class="form-input-box" />
-            <input v-model="newPropertyData.price" type="number" placeholder="Price ($/Month)" required class="form-input-box" />
-          </div>
-          <div class="form-row two-col">
-            <input v-model="newPropertyData.beds" type="number" placeholder="Beds (e.g. 2)" required class="form-input-box" />
-            <input v-model="newPropertyData.baths" type="number" placeholder="Baths (e.g. 2)" required class="form-input-box" />
-          </div>
-          <div class="form-row single-col">
-            <input v-model="newPropertyData.imageUrl" type="text" placeholder="Image URL (optional, default stock will be used)" class="form-input-box" />
-          </div>
-
-          <div class="upload-modal-actions">
-            <button type="button" class="btn-cancel" @click="showAddPropertyModal = false">Cancel</button>
-            <button type="submit" class="btn-primary-action">Create Property</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ══════════════════════════════════════════════════════════════
-         MODAL 4: VERIFICATION INSPECTION DOSSIER MODAL
-    ══════════════════════════════════════════════════════════════ -->
     <div v-if="showVerificationModal && selectedVerification" class="modal-backdrop" @click.self="showVerificationModal = false">
       <div class="modal-window verif-dossier-window">
         <div class="upload-modal-header">
@@ -1304,11 +917,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { properties } from '../../store.js'
 import { db, auth } from '../../firebase.js'
-import { collection, getDocs, addDoc, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore'
+import { collection, getDocs, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
 import { logOut } from '../../services/session'
 import ListingChecksPanel from '../../components/admin/ListingChecksPanel.vue'
 import { DEMO_DATA } from '../../config/demo'
+import { KYC_MODE } from '../../config/legal'
+import { isSampleListing } from '../../services/trustScore'
+import { normalizeListing } from '../../services/listingLookup'
 import { reviewableRequest, livenessLabel } from '../../services/verification'
 import { INITIAL_AGREEMENTS, canTransitionAgreement } from '../../services/agreementService'
 
@@ -1324,14 +940,10 @@ const adminUserAvatar = ref('https://images.unsplash.com/photo-1544005313-94ddf0
 
 // Navigation State
 const activeTab = ref('verifications')
-const showLandlordForm = ref(false)
-const showTenantForm = ref(false)
 
 // Modals
 const showAgreementModal = ref(false)
 const activeAgreement = ref(null)
-const showUploadModal = ref(false)
-const showAddPropertyModal = ref(false)
 const showVerificationModal = ref(false)
 const showMethodologyInfo = ref(false)
 const showRejectDialog = ref(false)
@@ -1339,16 +951,9 @@ const selectedVerification = ref(null)
 const rejectionReasonInput = ref('')
 const isProcessingReview = ref(false)
 
-const contractFileInputRef = ref(null)
-const uploadedContractFile = ref(null)
-const importUrlInput = ref('')
-const isDragging = ref(false)
-const isSubmittingForm = ref(false)
 
 // Search & Property Filters (Section 8)
 const dashboardSearch = ref('')
-const landlordSearch = ref('')
-const tenantSearch = ref('')
 const propertySearch = ref('')
 const propertyStatusFilter = ref('all')
 const propertyTypeFilter = ref('all')
@@ -1442,24 +1047,37 @@ const sidebarTitle = computed(() => {
   return 'Admin'
 })
 
-// Data Stores
-const performanceStats = ref({
-  landlords: 100,
-  tenants: 300,
-  students: 300,
-  revenue: '$120K',
-  properties: 100
-})
+// Data: real records. Made-up ones appear only in demo mode.
+const members = ref([])
+const memberSearch = ref('')
+const liveListings = ref([])
+const paymentCount = ref(0)
+const loadError = ref('')
+const signedInEmail = ref('')
 
-const activityLogs = ref([
-  { time: '08:23:11', action: 'Contract_signed', unit: 'Unit_4B', id: '001' },
-  { time: '08:23:11', action: 'Contract_signed', unit: 'Unit_4B', id: '001' },
-  { time: '08:23:11', action: 'Contract_signed', unit: 'Unit_4B', id: '001' },
-  { time: '07:15:42', action: 'Application_submitted', unit: 'Sunrise_105', id: '002' },
-  { time: '06:40:19', action: 'Payment_processed', unit: 'Green_Ville_201', id: '003' }
+const metrics = computed(() => [
+  { label: 'Landlords', value: members.value.filter(m => m.role === 'landlord').length },
+  { label: 'Tenants', value: members.value.filter(m => m.role === 'resident').length },
+  { label: 'Demo payments', value: paymentCount.value },
+  { label: 'Real listings', value: liveListings.value.length }
 ])
 
-const agreements = ref(INITIAL_AGREEMENTS)
+const filteredMembers = computed(() => {
+  const role = activeTab.value === 'landlords' ? 'landlord' : 'resident'
+  const q = memberSearch.value.trim().toLowerCase()
+  return members.value.filter(m => m.role === role && (!q || `${m.name} ${m.email}`.toLowerCase().includes(q)))
+})
+
+const activityLogs = ref([])
+
+const toAgreementCard = a => ({
+  ...a,
+  landlord: a.landlordName || a.landlord || 'Not provided',
+  tenant: a.tenantName || a.tenant || 'Not provided',
+  duration: a.leaseDuration || a.duration || 'Not provided',
+  date: a.startDate || a.date || ''
+})
+const agreements = ref(DEMO_DATA ? INITIAL_AGREEMENTS.map(a => ({ ...toAgreementCard(a), sample: true })) : [])
 
 function transitionAgreementStatus(agreement, newStatus) {
   if (!agreement) return
@@ -1467,69 +1085,20 @@ function transitionAgreementStatus(agreement, newStatus) {
     showToast(`Invalid transition from ${agreement.status} to ${newStatus}`, 'error')
     return
   }
-  agreement.status = newStatus
-  agreement.updatedAt = new Date().toISOString()
-  showToast(`Agreement ${agreement.code} status updated to ${newStatus.toUpperCase()}`)
-}
-
-const landlordsList = ref([
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' }
-])
-
-const tenantsList = ref([
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' },
-  { address: 'Phnom Penh Toul Kork', tenant: 'Emily', startDate: '2026-01-22', endDate: '2026-06-22', duration: '6months', price: 100, paymentStatus: 'Paid' }
-])
-
-// Forms Reactive Models
-const newLandlord = ref({
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: '',
-  propertyName: '',
-  propertyAddress: '',
-  startDate: '',
-  endDate: '',
-  propertyPrice: '',
-  paymentMethods: {
-    cash: true,
-    online: true,
-    others: false
+  const updatedAt = new Date().toISOString()
+  const apply = () => {
+    agreement.status = newStatus
+    agreement.updatedAt = updatedAt
+    showToast(`Agreement ${agreement.code} status updated to ${newStatus.toUpperCase()}`)
   }
-})
-
-const newTenant = ref({
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: '',
-  propertyName: '',
-  propertyAddress: '',
-  startDate: '',
-  endDate: '',
-  propertyPrice: ''
-})
-
-const newPropertyData = ref({
-  name: '',
-  location: '',
-  price: '',
-  beds: 2,
-  baths: 2,
-  imageUrl: ''
-})
+  if (agreement.sample) return apply()
+  updateDoc(doc(db, 'agreements', agreement.id), { status: newStatus, updatedAt })
+    .then(apply)
+    .catch(err => {
+      console.warn('Agreement not updated:', err.code || err.message)
+      showToast('The change was not saved.', 'error')
+    })
+}
 
 // Filtered Lists
 const filteredAgreements = computed(() => {
@@ -1542,27 +1111,9 @@ const filteredAgreements = computed(() => {
   )
 })
 
-const filteredLandlords = computed(() => {
-  if (!landlordSearch.value.trim()) return landlordsList.value
-  const q = landlordSearch.value.toLowerCase()
-  return landlordsList.value.filter(l => 
-    l.address.toLowerCase().includes(q) || 
-    l.tenant.toLowerCase().includes(q)
-  )
-})
-
-const filteredTenants = computed(() => {
-  if (!tenantSearch.value.trim()) return tenantsList.value
-  const q = tenantSearch.value.toLowerCase()
-  return tenantsList.value.filter(t => 
-    t.address.toLowerCase().includes(q) || 
-    t.tenant.toLowerCase().includes(q)
-  )
-})
-
 // Property filtering with full criteria (Section 8)
 const filteredProperties = computed(() => {
-  let list = [...properties.value]
+  let list = [...liveListings.value, ...properties.value.filter(isSampleListing)]
 
   // Text search
   if (propertySearch.value.trim()) {
@@ -1752,8 +1303,6 @@ function formatDate(isoString) {
 // Navigation & Auth methods
 function switchTab(tab) {
   activeTab.value = tab
-  showLandlordForm.value = false
-  showTenantForm.value = false
 }
 
 // Client-side convenience check only. The real protection is firestore.rules / storage.rules,
@@ -1823,182 +1372,33 @@ function downloadContractPDF() {
   window.print()
 }
 
-// File dropzone handlers
-function triggerFileInput() {
-  if (contractFileInputRef.value) {
-    contractFileInputRef.value.click()
-  }
-}
-
-function handleFileSelect(e) {
-  const file = e.target.files[0]
-  if (file) {
-    uploadedContractFile.value = file
-  }
-}
-
-function handleFileDrop(e) {
-  isDragging.value = false
-  const file = e.dataTransfer.files[0]
-  if (file) {
-    uploadedContractFile.value = file
-  }
-}
-
-function handleUrlAttach() {
-  if (!importUrlInput.value.trim()) {
-    showToast('Please enter a valid URL', 'error')
-    return
-  }
-  showToast('URL attached: ' + importUrlInput.value, 'info')
-}
-
-async function confirmUploadContract() {
-  const newId = String(agreements.value.length + 1).padStart(3, '0')
-  const newAgreementObj = {
-    id: String(Date.now()),
-    code: `Agreement-${newId}`,
-    landlord: 'Demo Owner',
-    tenant: 'New Tenant',
-    duration: '12 months',
-    date: 'Just now'
-  }
-
-  agreements.value.unshift(newAgreementObj)
-  activityLogs.value.unshift({
-    time: new Date().toLocaleTimeString(),
-    action: 'Contract_imported',
-    unit: 'Unit_Upload',
-    id: newId
-  })
-
-  try {
-    await addDoc(collection(db, 'agreements'), {
-      ...newAgreementObj,
-      fileUrl: importUrlInput.value || 'local_upload',
-      createdAt: new Date().toISOString()
-    })
-  } catch (err) {
-    console.warn('Firestore agreement save fallback:', err)
-  }
-
-  showUploadModal.value = false
-  uploadedContractFile.value = null
-  importUrlInput.value = ''
-  showToast(`Agreement-${newId} imported successfully!`, 'success')
-}
-
-// Submitting Landlord Form
-async function submitLandlordForm() {
-  isSubmittingForm.value = true
-  const item = {
-    address: newLandlord.value.propertyAddress,
-    tenant: 'Emily',
-    startDate: newLandlord.value.startDate,
-    endDate: newLandlord.value.endDate,
-    duration: '6months',
-    price: parseFloat(newLandlord.value.propertyPrice) || 100,
-    paymentStatus: 'Paid'
-  }
-
-  landlordsList.value.unshift(item)
-
-  try {
-    await addDoc(collection(db, 'landlord_applications'), {
-      ...newLandlord.value,
-      createdAt: new Date().toISOString()
-    })
-  } catch (e) {
-    console.warn('Firestore save:', e)
-  }
-
-  isSubmittingForm.value = false
-  showLandlordForm.value = false
-  showToast('New Landlord and property registered!', 'success')
-}
-
-// Submitting Tenant Form
-async function submitTenantForm() {
-  isSubmittingForm.value = true
-  const item = {
-    address: newTenant.value.propertyAddress,
-    tenant: `${newTenant.value.firstName} ${newTenant.value.lastName}`,
-    startDate: newTenant.value.startDate,
-    endDate: newTenant.value.endDate,
-    duration: '6months',
-    price: parseFloat(newTenant.value.propertyPrice) || 100,
-    paymentStatus: 'Paid'
-  }
-
-  tenantsList.value.unshift(item)
-
-  try {
-    await addDoc(collection(db, 'rental_applications'), {
-      ...newTenant.value,
-      tenantName: item.tenant,
-      createdAt: new Date().toISOString()
-    })
-  } catch (e) {
-    console.warn('Firestore save:', e)
-  }
-
-  isSubmittingForm.value = false
-  showTenantForm.value = false
-  showToast('New Tenant application registered!', 'success')
-}
-
-// Submitting New Property
-function submitNewProperty() {
-  const newProp = {
-    id: properties.value.length + 1,
-    name: newPropertyData.value.name,
-    price: parseFloat(newPropertyData.value.price) || 200,
-    type: 'apartment',
-    location: newPropertyData.value.location,
-    lat: 11.5720,
-    lng: 104.8950,
-    beds: parseInt(newPropertyData.value.beds) || 2,
-    baths: parseInt(newPropertyData.value.baths) || 2,
-    sqft: 120,
-    liked: false,
-    activeSlide: 0,
-    rating: 0,
-    period: 'Long-term',
-    amenities: ['wifi', 'ac', 'kitchen', 'parking'],
-    images: [
-      newPropertyData.value.imageUrl || '/homesweet/c02ffd00-ccf6-448e-a21c-6202e14a9340.jpeg'
-    ]
-  }
-
-  properties.value.unshift(newProp)
-  performanceStats.value.properties += 1
-  showAddPropertyModal.value = false
-  showToast('Property listing created!', 'success')
-}
-
 // Data fetching
-async function loadFirestoreData() {
+async function readAll(name) {
   try {
-    const appsSnap = await getDocs(collection(db, 'rental_applications'))
-    if (!appsSnap.empty) {
-      appsSnap.forEach(docSnap => {
-        const d = docSnap.data()
-        if (d.propertyName || d.propertyAddress) {
-          tenantsList.value.unshift({
-            address: d.propertyAddress || d.propertyName || 'Phnom Penh Toul Kork',
-            tenant: d.tenantName || 'Applicant',
-            startDate: d.moveInDate || d.startDate || '2026-02-01',
-            endDate: d.endDate || '2026-08-01',
-            duration: `${d.leaseDuration || 6}months`,
-            price: d.price || d.propertyPrice || 100,
-            paymentStatus: d.status === 'approved' ? 'Paid' : 'Pending'
-          })
-        }
-      })
-    }
+    const snap = await getDocs(collection(db, name))
+    return snap.docs.map(d => ({ ...d.data(), id: d.id }))
   } catch (err) {
-    console.warn('Live Firestore applications fetch notice:', err)
+    console.warn(`Could not read ${name}:`, err.code || err.message)
+    loadError.value = 'Some records could not be loaded.'
+    return []
   }
+}
+
+async function loadFirestoreData() {
+  loadError.value = ''
+  signedInEmail.value = auth.currentUser?.email || ''
+  const [users, listings, payments, contracts] = await Promise.all(['users', 'properties', 'payments', 'agreements'].map(readAll))
+  members.value = users.map(u => ({
+    id: u.id,
+    role: u.role || 'resident',
+    name: [u.firstName, u.lastName].filter(Boolean).join(' ') || u.name || 'Not provided',
+    email: u.email || 'Not provided',
+    verification: u.verificationStatus || 'unverified',
+    joined: u.createdAt ? formatDate(u.createdAt) : 'Not provided'
+  }))
+  liveListings.value = listings.map(l => normalizeListing(l.id, l))
+  paymentCount.value = payments.length
+  agreements.value = [...contracts.map(toAgreementCard), ...agreements.value.filter(a => a.sample)]
 
   // Fetch live verification requests
   try {
