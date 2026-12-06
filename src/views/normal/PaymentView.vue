@@ -340,6 +340,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { goBackOr } from '../../services/navigation'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
 import { notifyUser } from '../../services/notifications'
@@ -408,11 +409,7 @@ function formatExpiry(e) {
 
 // Navigation & Actions
 function handleBack() {
-  if (window.history.length > 1) {
-    router.back()
-  } else {
-    router.push('/home')
-  }
+  goBackOr(router, '/home')
 }
 
 function proceedToConfirmation() {

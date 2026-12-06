@@ -212,6 +212,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { goBackOr } from '../../services/navigation'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
@@ -331,7 +332,7 @@ const handleSubmit = async () => {
 }
 
 const goBack = () => {
-  router.push(`/property/${property.value.id}`)
+  goBackOr(router, `/property/${property.value.id}`)
 }
 
 const handleDownload = () => {

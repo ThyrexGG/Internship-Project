@@ -272,6 +272,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { goBackOr } from '../../services/navigation'
 import * as faceapi from 'face-api.js'
 import { auth, db } from '../../firebase'
 import { onAuthStateChanged } from 'firebase/auth'
@@ -301,11 +302,7 @@ function acceptGate() {
 }
 
 function goBack() {
-  if (window.history.length > 1) {
-    router.back()
-  } else {
-    router.push('/home')
-  }
+  goBackOr(router, '/home')
 }
 const isModelsLoaded = ref(false)
 

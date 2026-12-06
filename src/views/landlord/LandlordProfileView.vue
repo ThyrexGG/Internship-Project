@@ -167,6 +167,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { goBackOr } from '../../services/navigation'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { auth, db } from '../../firebase'
@@ -266,7 +267,7 @@ onMounted(async () => {
 
 function goBack() {
   const fromQuery = route.query.from ? `?from=${route.query.from}` : ''
-  router.push(`/property/${route.params.id}${fromQuery}`)
+  goBackOr(router, `/property/${route.params.id}${fromQuery}`)
 }
 
 const showSuccessToast = ref(false)

@@ -129,6 +129,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { goBackOr } from '../../services/navigation'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import { auth, db } from '../../firebase'
 import { doc, getDoc, setDoc, deleteDoc, updateDoc, serverTimestamp, collection, getDocs, query, where } from 'firebase/firestore'
@@ -253,7 +254,7 @@ const setDefaultAvatar = (e) => {
 }
 
 const goBack = () => {
-  router.push('/home')
+  goBackOr(router, '/home')
 }
 
 const messageUser = () => {
