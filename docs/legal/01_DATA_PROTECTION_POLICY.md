@@ -86,7 +86,7 @@ No advertising, no selling, no profiling beyond roommate compatibility.
 | Data | Keep | Delete when |
 |---|---|---|
 | Test-mode verification requests | Until the test round's analysis is done | End of each usability round; no later than end of FECO301 |
-| Live-mode verification data (if ever enabled) | 30 days after decision | Automatic job (not built — blocker B5) |
+| Live-mode verification data (if ever enabled) | 30 days after decision | Admin button "Delete ID details" and a banner listing requests past 30 days (built). Automatic daily job: written in `functions/`, not deployed (needs the Blaze plan) |
 | Account/profile | While account exists | Account deletion, or wipe of the course database |
 | Chat, applications | While account exists | Account deletion |
 | Usability session notes | Anonymised IDs only (`HS-P01…`); no names, no student numbers | End of course |

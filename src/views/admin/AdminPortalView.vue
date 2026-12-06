@@ -475,6 +475,14 @@
               </div>
             </div>
 
+            <!-- Details are deleted 30 days after a decision -->
+            <div v-if="expiredIdRequests.length" class="retention-banner" role="status">
+              <span>{{ expiredIdRequests.length }} decided {{ expiredIdRequests.length === 1 ? 'request is' : 'requests are' }} past {{ ID_RETENTION_DAYS }} days. Their ID details should be deleted.</span>
+              <button type="button" class="btn-reject-action" :disabled="isErasing" @click="deleteExpiredIdDetails">
+                {{ isErasing ? 'Deleting…' : 'Delete their ID details' }}
+              </button>
+            </div>
+
             <!-- Filters Bar -->
             <div class="verif-controls-bar">
               <div class="verif-tabs">
@@ -723,6 +731,9 @@
               </div>
             </div>
 
+            <p v-if="selectedVerification.idDetailsDeletedAt" class="retention-note">
+              ID details were deleted on {{ formatDate(selectedVerification.idDetailsDeletedAt) }}. Only the decision is kept.
+            </p>
             <div class="dossier-meta-section">
               <h4 class="meta-section-title">Application Metadata</h4>
               <div class="meta-data-row">
@@ -829,6 +840,17 @@
         <div class="upload-modal-actions dossier-actions">
           <button type="button" class="btn-cancel" @click="showVerificationModal = false">Close</button>
           
+          <!-- Delete the ID details early (the decision itself is kept) -->
+          <button
+            v-if="!selectedVerification.sample && !selectedVerification.idDetailsDeletedAt && selectedVerification.status !== 'pending'"
+            type="button"
+            class="btn-reject-action"
+            :disabled="isErasing"
+            @click="confirmingErase ? deleteIdDetails(selectedVerification) : (confirmingErase = true)"
+          >
+            {{ isErasing ? 'Deleting…' : (confirmingErase ? 'Click again to delete' : 'Delete ID details') }}
+          </button>
+
           <!-- Rejection / Resubmission action -->
           <button 
             type="button" 
@@ -926,6 +948,8 @@ import { KYC_MODE } from '../../config/legal'
 import { isSampleListing } from '../../services/trustScore'
 import { normalizeListing } from '../../services/listingLookup'
 import { reviewableRequest, livenessLabel } from '../../services/verification'
+import { isIdDetailsExpired, idErasePatch } from '../../services/retention'
+import { ID_RETENTION_DAYS } from '../../config/legal'
 import { INITIAL_AGREEMENTS, canTransitionAgreement } from '../../services/agreementService'
 
 const router = useRouter()
@@ -1196,7 +1220,60 @@ const filteredVerifications = computed(() => {
   return list
 })
 
+// ID details are erased 30 days after a decision; an admin can also erase them earlier.
+const isErasing = ref(false)
+const confirmingErase = ref(false)
+const expiredIdRequests = computed(() => verificationRequests.value.filter(v => isIdDetailsExpired(v)))
+
+function applyErased(item, patch) {
+  Object.assign(item, patch)
+  activityLogs.value.unshift({
+    time: new Date().toLocaleTimeString(),
+    action: 'ID_details_deleted',
+    unit: item.id,
+    id: String(activityLogs.value.length + 1).padStart(3, '0')
+  })
+}
+
+async function deleteIdDetails(item) {
+  if (isErasing.value || item.sample) return
+  isErasing.value = true
+  try {
+    const patch = idErasePatch()
+    await updateDoc(doc(db, 'verification_requests', item.id), patch)
+    applyErased(item, patch)
+    showToast('ID details deleted. The decision is kept.')
+  } catch (err) {
+    console.warn('ID details not deleted:', err.code || err.message)
+    showToast('The ID details were not deleted. Please try again.', 'error')
+  } finally {
+    isErasing.value = false
+    confirmingErase.value = false
+  }
+}
+
+async function deleteExpiredIdDetails() {
+  if (isErasing.value) return
+  isErasing.value = true
+  let done = 0
+  try {
+    for (const item of [...expiredIdRequests.value]) {
+      const patch = idErasePatch()
+      await updateDoc(doc(db, 'verification_requests', item.id), patch)
+      applyErased(item, patch)
+      done++
+    }
+    showToast(`Deleted the ID details of ${done} request${done === 1 ? '' : 's'}.`)
+  } catch (err) {
+    console.warn('Expired ID details not all deleted:', err.code || err.message)
+    showToast(`Deleted ${done}, then stopped because of an error.`, 'error')
+  } finally {
+    isErasing.value = false
+  }
+}
+
 function openVerificationReview(item) {
+  confirmingErase.value = false
   selectedVerification.value = item
   showMethodologyInfo.value = false
   showVerificationModal.value = true
@@ -1451,6 +1528,29 @@ onMounted(() => {
 }
 
 /* Stand-ins when a record has no picture */
+.retention-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 0.9rem;
+}
+
+.retention-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #F2EDE9;
+  color: #5C4E4E;
+  font-size: 0.85rem;
+}
+
 .avatar-initial {
   display: inline-flex;
   align-items: center;

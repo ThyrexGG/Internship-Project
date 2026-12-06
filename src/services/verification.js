@@ -81,6 +81,7 @@ export function reviewableRequest(record) {
 
 /** What to print for the liveness result. */
 export function livenessLabel(record) {
+  if (record.idDetailsDeletedAt) return 'Deleted'
   if (record.livenessPassed === true) return 'Passed (head-turn challenge)'
   if (record.livenessPassed === false) return 'Not passed — check manually'
   return 'Not reliable (older record)'
