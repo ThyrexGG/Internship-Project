@@ -90,7 +90,8 @@
           <li><strong>Project administrators:</strong> a small number of team members who review verification requests, reports and abuse.</li>
           <li>
             <strong>Service providers (processors):</strong> we run on Google Firebase (authentication, database, file
-            storage), which stores data on Google's servers, possibly outside Cambodia. Map and place features use
+            storage), which stores data on Google's servers, possibly outside Cambodia. If you turn on alerts, an email service (Resend) receives the alert text and your email address, and Google
+            Firebase Cloud Messaging carries push alerts to your device. Map and place features use
             Google Maps and OpenStreetMap when you use location search or place a listing on the map. OpenStreetMap
             then receives the address you search for, your internet address and the area of the map you view.
           </li>

@@ -711,6 +711,10 @@
             <div class="sidebar-section">
               <h3>Security</h3>
               <ul class="sidebar-menu">
+                <li class="sidebar-item" :class="{active: activeSettingsTab === 'alerts'}" @click="openAlerts">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                  Alerts
+                </li>
                 <li class="sidebar-item" :class="{active: activeSettingsTab === 'security'}" @click="activeSettingsTab = 'security'">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                   Password & Security
@@ -924,6 +928,28 @@
                 @browse-listings="activeTab = 'home'"
                 @toast="showHomeToast" 
               />
+            </template>
+
+            <template v-else-if="activeSettingsTab === 'alerts'">
+              <h1 class="main-title">Alerts</h1>
+              <p style="color: #666; font-size: 0.95rem; margin-bottom: 24px;">Choose how HomeSweet tells you about new requests, answers and payments. They also appear in the bell at the top.</p>
+
+              <div class="settings-list-group">
+                <label class="settings-list-item" style="cursor: pointer;">
+                  <div class="list-item-text">Email me about new alerts</div>
+                  <input type="checkbox" :checked="alerts.email" :disabled="alerts.busy" @change="toggleEmailAlerts($event.target.checked)" aria-label="Email me about new alerts" />
+                </label>
+                <div class="settings-list-item" style="cursor: default;">
+                  <div class="list-item-text">
+                    Alerts on this device
+                    <small v-if="!alerts.pushOn" style="display: block; color: #888;">{{ alerts.pushOk ? 'Off. You can turn it on for this browser.' : 'Not set up yet.' }}</small>
+                    <small v-else style="display: block; color: #888;">On for {{ alerts.devices }} device(s).</small>
+                  </div>
+                  <button v-if="alerts.pushOk && !alerts.pushOn" type="button" class="btn-dark" :disabled="alerts.busy" @click="turnOnPush">Turn on</button>
+                  <button v-else-if="alerts.pushOn" type="button" class="btn-outline" :disabled="alerts.busy" @click="turnOffPush">Turn off</button>
+                </div>
+              </div>
+              <p v-if="alerts.message" role="status" style="margin-top: 14px; color: #5C4E4E;">{{ alerts.message }}</p>
             </template>
 
             <template v-else-if="activeSettingsTab === 'security'">
@@ -1251,6 +1277,7 @@ import RentalDashboard from '../../components/RentalDashboard.vue'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
 import { mergeListings, withinPrice } from '../../services/listingLookup'
 import { DEMO_DATA } from '../../config/demo'
+import { pushAvailable, loadAlertSettings, setEmailAlerts, enablePush, disablePush } from '../../services/alerts'
 import { sendPasswordResetEmail } from 'firebase/auth'
 import { auth, db, storage } from '../../firebase'
 import { doc, getDoc, setDoc, collection, getDocs, addDoc, onSnapshot, query, orderBy, where, deleteDoc, updateDoc, serverTimestamp, limit, startAfter, deleteField, arrayUnion, arrayRemove } from 'firebase/firestore'
@@ -1710,6 +1737,67 @@ function applyCrop() {
     'image/jpeg',
     0.9
   )
+}
+
+// Email and push alerts (the sending is done by the Cloud Functions)
+const alerts = reactive({ email: true, pushOn: false, devices: 0, pushOk: pushAvailable(), busy: false, message: '' })
+
+async function openAlerts() {
+  activeSettingsTab.value = 'alerts'
+  alerts.message = ''
+  try {
+    const s = await loadAlertSettings()
+    alerts.email = s.email
+    alerts.pushOn = s.push
+    alerts.devices = s.pushDevices
+  } catch (err) {
+    console.warn('Alert settings not loaded:', err.code || err.message)
+  }
+}
+
+async function toggleEmailAlerts(on) {
+  alerts.busy = true
+  alerts.message = ''
+  try {
+    await setEmailAlerts(on)
+    alerts.email = on
+    alerts.message = on ? 'Email alerts are on.' : 'Email alerts are off.'
+  } catch (err) {
+    console.warn('Email setting not saved:', err.code || err.message)
+    alerts.message = 'Your choice was not saved. Please try again.'
+  } finally {
+    alerts.busy = false
+  }
+}
+
+async function turnOnPush() {
+  alerts.busy = true
+  alerts.message = ''
+  try {
+    const result = await enablePush()
+    if (result === 'on') { alerts.pushOn = true; alerts.devices += 1; alerts.message = 'Alerts are on for this device.' }
+    else if (result === 'denied') alerts.message = 'Your browser blocked alerts. Allow them in the browser settings, then try again.'
+    else alerts.message = 'This browser cannot show alerts.'
+  } catch (err) {
+    console.warn('Push not turned on:', err.code || err.message)
+    alerts.message = 'Alerts could not be turned on. Please try again.'
+  } finally {
+    alerts.busy = false
+  }
+}
+
+async function turnOffPush() {
+  alerts.busy = true
+  try {
+    await disablePush()
+    alerts.pushOn = false
+    alerts.message = 'Alerts are off for this device.'
+  } catch (err) {
+    console.warn('Push not turned off:', err.code || err.message)
+    alerts.message = 'Your choice was not saved. Please try again.'
+  } finally {
+    alerts.busy = false
+  }
 }
 
 async function sendPasswordEmail() {
