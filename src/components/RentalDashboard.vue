@@ -937,6 +937,8 @@ const submitMaintenanceTicket = async () => {
   try {
     await addDoc(collection(db, 'notifications'), {
       type: 'maintenance',
+      targetRole: 'admin',
+      senderId: auth.currentUser?.uid || null,
       title: `Maintenance Request: ${maintenanceForm.category}`,
       desc: `${props.userProfile.firstName || 'Tenant'} (Unit ${activeRental.unit}) reported: "${maintenanceForm.description.trim()}" [Priority: ${maintenanceForm.urgency}]`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

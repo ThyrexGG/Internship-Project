@@ -306,9 +306,9 @@ onMounted(async () => {
         const legacy = data.profile || {}
         if (priv.dob || legacy.dob) profile.dob = priv.dob || legacy.dob
         if (priv.phone || legacy.phone) profile.phone = priv.phone || legacy.phone
+        if (priv.gender || legacy.gender) profile.gender = priv.gender || legacy.gender
+        if (priv.status || legacy.status) profile.status = priv.status || legacy.status
         if (data.profile) {
-          if (data.profile.gender) profile.gender = data.profile.gender
-          if (data.profile.status) profile.status = data.profile.status
           if (data.profile.university) profile.university = data.profile.university
           if (data.profile.job) profile.job = data.profile.job
           if (data.profile.hobbies) {
@@ -592,6 +592,8 @@ async function handleSaveAndContinue() {
         await setDoc(doc(db, 'users', uid, 'private', 'details'), {
           dob: profile.dob,
           phone: profile.phone,
+          gender: profile.gender,
+          status: profile.status,
           updatedAt: new Date().toISOString()
         }, { merge: true })
       } catch (privErr) {
@@ -602,9 +604,7 @@ async function handleSaveAndContinue() {
       const saveData = {
         profile: {
           // Remove any copy left on the public profile by older versions of the app (only once the private copy is safe)
-          ...(privateSaved ? { dob: deleteField(), phone: deleteField() } : {}),
-          gender: profile.gender,
-          status: profile.status,
+          ...(privateSaved ? { dob: deleteField(), phone: deleteField(), gender: deleteField(), status: deleteField() } : {}),
           university: profile.university,
           job: profile.job,
           hobbies: profile.hobbies,

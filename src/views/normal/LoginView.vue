@@ -489,7 +489,6 @@ async function handleSubmit() {
         await setDoc(doc(db, "users", user.uid), {
           firstName: firstName.value.trim(),
           lastName: lastName.value.trim(),
-          email: email.value,
           role: selectedRole.value,
           consent: buildConsentRecord({ source: 'email_signup', over18: true }),
           createdAt: new Date().toISOString()
@@ -498,6 +497,13 @@ async function handleSubmit() {
         console.warn("Firestore write permissions missing, but auth succeeded:", dbErr);
       }
       
+      // The email address is private: owner and admins only, never on the public profile
+      try {
+        await setDoc(doc(db, "users", user.uid, "private", "details"), { email: email.value, updatedAt: new Date().toISOString() }, { merge: true })
+      } catch (privErr) {
+        console.warn("Could not save the private email:", privErr)
+      }
+
       showToast('Account created successfully!', 'success')
       if (selectedRole.value === 'landlord') {
         router.push('/landlord')
@@ -574,7 +580,6 @@ async function handleSocial(provider) {
           firstName: firstNameVal,
           lastName: lastNameVal,
           name: displayName || 'Google User',
-          email: user.email,
           avatar: user.photoURL || '',
           role: userRole,
           ...(isNewUser && activeTab.value === 'signup' ? { consent: buildConsentRecord({ source: 'social_signup', over18: true }) } : {}),

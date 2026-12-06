@@ -1765,6 +1765,8 @@ async function saveProfileChanges() {
       await setDoc(doc(db, 'users', user.uid, 'private', 'details'), {
         dob: userProfile.value.dob || '',
         phone: userProfile.value.phone || '',
+        gender: userProfile.value.gender || '',
+        status: userProfile.value.status || '',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     } catch (privErr) {
@@ -1777,9 +1779,7 @@ async function saveProfileChanges() {
       lastName: userProfile.value.lastName,
       avatar: avatarUrl,
       profile: {
-        ...(privateSaved ? { dob: deleteField(), phone: deleteField() } : {}),
-        gender: userProfile.value.gender,
-        status: userProfile.value.status,
+        ...(privateSaved ? { dob: deleteField(), phone: deleteField(), gender: deleteField(), status: deleteField() } : {}),
         university: userProfile.value.university,
         job: userProfile.value.job,
         hobbies: userProfile.value.hobbies
@@ -1826,10 +1826,10 @@ async function fetchUserProfile(user) {
       const legacy = data.profile || {};
       if (priv.dob || legacy.dob) userProfile.value.dob = priv.dob || legacy.dob;
       if (priv.phone || legacy.phone) userProfile.value.phone = priv.phone || legacy.phone;
+      if (priv.gender || legacy.gender) userProfile.value.gender = priv.gender || legacy.gender;
+      if (priv.status || legacy.status) userProfile.value.status = priv.status || legacy.status;
 
       if (data.profile) {
-        if (data.profile.gender) userProfile.value.gender = data.profile.gender;
-        if (data.profile.status) userProfile.value.status = data.profile.status;
         if (data.profile.university) userProfile.value.university = data.profile.university;
         if (data.profile.job) userProfile.value.job = data.profile.job;
         
@@ -2184,7 +2184,7 @@ const createPost = async () => {
   try {
     let finalImageUrl = null
     if (newPostImage.value) {
-      const imgRef = storageRef(storage, `feed_images/${Date.now()}_${Math.random().toString(36).substring(7)}`)
+      const imgRef = storageRef(storage, `feed_images/${auth.currentUser.uid}/${Date.now()}_${Math.random().toString(36).substring(7)}`)
       await uploadString(imgRef, newPostImage.value, 'data_url')
       finalImageUrl = await getDownloadURL(imgRef)
     }

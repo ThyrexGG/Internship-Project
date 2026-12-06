@@ -417,7 +417,7 @@ async function loadPlatformUsers() {
         targetId: docSnap.id,
         name: fullName,
         avatar: data.avatar || NEUTRAL_AVATAR,
-        email: data.email || ''
+        email: ''
         // Phone numbers are private (users/{uid}/private/details) and are not shown to other members.
       })
     })

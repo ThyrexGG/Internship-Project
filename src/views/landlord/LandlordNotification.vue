@@ -1853,7 +1853,7 @@ async function publishListing() {
     // Upload files to Firebase Storage
     if (newListingFiles.value.length > 0) {
       for (const file of newListingFiles.value) {
-        const fileRef = storageRef(storage, `property_images/${Date.now()}_${file.name}`)
+        const fileRef = storageRef(storage, `property_images/${auth.currentUser.uid}/${Date.now()}_${file.name.replace(/[^\w.-]/g, '_')}`)
         const snapshot = await uploadBytes(fileRef, file)
         const downloadURL = await getDownloadURL(snapshot.ref)
         uploadedImageUrls.push(downloadURL)

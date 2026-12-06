@@ -67,7 +67,7 @@ async function send () {
   }
   busy.value = true
   try {
-    await addDoc(collection(db, 'notifications'), buildNotification(report))
+    await addDoc(collection(db, 'notifications'), buildNotification({ ...report, senderId: auth.currentUser.uid }))
     sent.value = true
   } catch (err) {
     console.warn('Report not sent:', err.code || err.message)

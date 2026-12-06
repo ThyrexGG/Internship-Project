@@ -440,6 +440,7 @@ async function submitRequest() {
       await addDoc(collection(db, 'notifications'), {
         type: 'system',
         targetRole: 'admin',
+        senderId: user.uid,
         title: 'Identity Verification Submitted',
         desc: `${request.userName || 'A user'} submitted a verification request for admin review.`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

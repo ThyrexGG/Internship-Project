@@ -917,7 +917,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { properties } from '../../store.js'
 import { db, auth } from '../../firebase.js'
-import { collection, getDocs, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore'
+import { collection, collectionGroup, getDocs, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore'
 import { onAuthStateChanged } from 'firebase/auth'
 import { logOut } from '../../services/session'
 import ListingChecksPanel from '../../components/admin/ListingChecksPanel.vue'
@@ -1388,11 +1388,19 @@ async function loadFirestoreData() {
   loadError.value = ''
   signedInEmail.value = auth.currentUser?.email || ''
   const [users, listings, payments, contracts] = await Promise.all(['users', 'properties', 'payments', 'agreements'].map(readAll))
+  // Email addresses live in each member's private document, which only admins can list
+  const emails = {}
+  try {
+    const priv = await getDocs(collectionGroup(db, 'private'))
+    priv.forEach(d => { if (d.data().email) emails[d.ref.parent.parent.id] = d.data().email })
+  } catch (err) {
+    console.warn('Private emails not available:', err.code || err.message)
+  }
   members.value = users.map(u => ({
     id: u.id,
     role: u.role || 'resident',
     name: [u.firstName, u.lastName].filter(Boolean).join(' ') || u.name || 'Not provided',
-    email: u.email || 'Not provided',
+    email: emails[u.id] || u.email || 'Not provided',
     verification: u.verificationStatus || 'unverified',
     joined: u.createdAt ? formatDate(u.createdAt) : 'Not provided'
   }))

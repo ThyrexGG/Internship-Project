@@ -1,61 +1,71 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    
+
     // ==========================================
     // Helper Functions
     // ==========================================
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isAdmin() {
       return isAuthenticated() && (
-        request.auth.token.admin == true ||
+        request.auth.token.get('admin', false) == true ||
         (request.auth.token.email in ['admin@homesweet.com', 'thyrexgg@gmail.com', 'tesbonnathyrak@gmail.com'] &&
          request.auth.token.email_verified == true)
       );
     }
-    
+
+    // A picture of 0 to maxMb megabytes
+    function isImageUnder(maxMb) {
+      return request.resource.size < maxMb * 1024 * 1024
+          && request.resource.contentType.matches('image/.*');
+    }
+
     // User profile pictures: public read, owner write (<= 5MB image)
     match /users/{userId}/{allPaths=**} {
       allow read: if true;
-      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin())
-                   && request.resource.size < 5 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
+      allow create, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin()) && isImageUnder(5);
+      allow delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
     }
-    
-    // Property images: public read, authenticated upload (<= 10MB image)
+
+    // Property pictures and 360 photos: public read. Each person writes only inside their own folder
+    // (property_images/<their uid>/...), so nobody can overwrite or delete someone else's file.
+    // Files uploaded before this rule sit directly in property_images/ and stay readable, but are now read-only.
     match /property_images/{allPaths=**} {
       allow read: if true;
-      allow write: if isAuthenticated()
-                   && request.resource.size < 10 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
     }
-    
-    // Feed images: public read, authenticated upload (<= 10MB image)
+    match /property_images/{ownerUid}/{allPaths=**} {
+      allow create, update: if isAuthenticated() && request.auth.uid == ownerUid && isImageUnder(10);
+      allow delete: if isAuthenticated() && (request.auth.uid == ownerUid || isAdmin());
+    }
+
+    // Feed pictures: same idea, one folder per author
     match /feed_images/{allPaths=**} {
       allow read: if true;
-      allow write: if isAuthenticated()
-                   && request.resource.size < 10 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
     }
-    
+    match /feed_images/{authorUid}/{allPaths=**} {
+      allow create, update: if isAuthenticated() && request.auth.uid == authorUid && isImageUnder(10);
+      allow delete: if isAuthenticated() && (request.auth.uid == authorUid || isAdmin());
+    }
+
     // Sensitive verification documents (National IDs, selfie verifications):
     // Strictly NOT public! Only applicant or admin can read/write.
     match /verification_docs/{userId}/{allPaths=**} {
       allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
-      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin())
+      allow create, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin())
                    && request.resource.size < 10 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*|application/pdf');
+      allow delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
     }
-    
+
     // Agreements / contracts documents: admin-only until per-party access is built.
-    // (Previously any signed-in user could read or overwrite any contract.)
     match /agreement_docs/{agreementId}/{allPaths=**} {
       allow read: if isAdmin();
-      allow write: if isAdmin()
+      allow create, update: if isAdmin()
                    && request.resource.size < 15 * 1024 * 1024;
+      allow delete: if isAdmin();
     }
   }
 }
