@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { findListing, isRemoteListingId, normalizeListing, PLACEHOLDER_IMAGE, mergeListings, withinPrice } from '../src/services/listingLookup.js'
-import { checkPanoramaShape, panoramaTargetSize, PANORAMA_MAX_WIDTH } from '../src/services/panorama.js'
+import { smallPanoramaSize, isSlowConnection, checkPanoramaShape, panoramaTargetSize, PANORAMA_MAX_WIDTH } from '../src/services/panorama.js'
 import { toCoordinates, parseGeocodeResult } from '../src/services/coordinates.js'
 import { buildReport, groupReports, REPORT_REASONS, REPORT_DETAILS_MAX } from '../src/services/reports.js'
 
@@ -101,4 +101,15 @@ test('cheap and expensive rooms show until the price filter is moved', () => {
   assert.equal(withinPrice(900, 50, 610), true)
   assert.equal(withinPrice(40, 60, 610), false)
   assert.equal(withinPrice(900, 50, 300), false)
+})
+
+test('a lighter 360 copy is 2048 wide, and slow connections are recognised', () => {
+  assert.deepEqual(smallPanoramaSize(4096, 2048), { width: 2048, height: 1024 })
+  assert.deepEqual(smallPanoramaSize(2000, 1000), { width: 2000, height: 1000 })
+  assert.equal(isSlowConnection({ effectiveType: '3g' }), true)
+  assert.equal(isSlowConnection({ effectiveType: '4g', saveData: true }), true)
+  assert.equal(isSlowConnection({ effectiveType: '4g', downlink: 1.6 }), true)
+  assert.equal(isSlowConnection({ effectiveType: '4g', downlink: 9 }), false)
+  assert.equal(isSlowConnection({ effectiveType: '4g' }), false)
+  assert.equal(isSlowConnection(undefined), false)
 })

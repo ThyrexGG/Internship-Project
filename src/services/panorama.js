@@ -17,9 +17,48 @@ export function checkPanoramaShape (width, height) {
   return ''
 }
 
+export const PANORAMA_SMALL_WIDTH = 2048 // the lighter copy used on slow connections
+
+export function smallPanoramaSize (width, height) {
+  if (width <= PANORAMA_SMALL_WIDTH) return { width, height }
+  return { width: PANORAMA_SMALL_WIDTH, height: Math.round(height * PANORAMA_SMALL_WIDTH / width) }
+}
+
+// Slow = the browser says so ("data saver", or a 3G or slower connection). Not every browser reports this.
+export function isSlowConnection (connection) {
+  if (!connection) return false
+  const slowLink = connection.downlink > 0 && connection.downlink < 2.5 // estimated Mbps
+  return !!connection.saveData || slowLink || ['slow-2g', '2g', '3g'].includes(connection.effectiveType)
+}
+
 export function panoramaTargetSize (width, height) {
   if (width <= PANORAMA_MAX_WIDTH) return { width, height }
   return { width: PANORAMA_MAX_WIDTH, height: Math.round(height * PANORAMA_MAX_WIDTH / width) }
+}
+
+// A lighter copy (2048 px wide) of an already prepared panorama: about a quarter of the data.
+export function makeSmallPanorama (file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('We could not read this image.'))
+    }
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const size = smallPanoramaSize(img.width, img.height)
+      const canvas = document.createElement('canvas')
+      canvas.width = size.width
+      canvas.height = size.height
+      canvas.getContext('2d').drawImage(img, 0, 0, size.width, size.height)
+      canvas.toBlob(blob => {
+        if (!blob) return reject(new Error('We could not process this image.'))
+        resolve(new File([blob], '360-small.jpg', { type: 'image/jpeg' }))
+      }, 'image/jpeg', 0.8)
+    }
+    img.src = url
+  })
 }
 
 // Checks the chosen file and returns a smaller JPEG copy. Redrawing it also removes

@@ -712,7 +712,7 @@
         </button>
       </div>
       <div class="tour-360-stage">
-        <Panorama360Viewer :image-url="property.panoramaUrl" />
+        <Panorama360Viewer :image-url="property.panoramaUrl" :preview-url="property.panoramaSmallUrl || ''" />
       </div>
     </div>
 

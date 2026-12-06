@@ -1719,9 +1719,10 @@ async function add360ToListing (prop, event) {
   if (!file) return
   busy360.value = prop.id
   try {
-    const url = await uploadPanorama(await preparePanorama(file))
-    await updateDoc(doc(db, 'properties', prop.id), { panoramaUrl: url })
+    const { url, smallUrl } = await uploadPanorama(await preparePanorama(file))
+    await updateDoc(doc(db, 'properties', prop.id), { panoramaUrl: url, panoramaSmallUrl: smallUrl })
     prop.panoramaUrl = url
+    prop.panoramaSmallUrl = smallUrl
     triggerToast('360° photo added. Open the listing to check it.')
   } catch (err) {
     console.warn('360 upload failed:', err)
@@ -1864,7 +1865,7 @@ async function publishListing() {
       ? uploadedImageUrls 
       : ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80']
       
-    const panoramaUrl = newListingPanorama.value ? await uploadPanorama(newListingPanorama.value) : ''
+    const panorama = newListingPanorama.value ? await uploadPanorama(newListingPanorama.value) : null
 
     const landlordId = auth.currentUser ? auth.currentUser.uid : 'unknown_landlord'
 
@@ -1895,7 +1896,7 @@ async function publishListing() {
       images: finalImages,
       image: finalImages[0],
       description: newListingDescription.value,
-      ...(panoramaUrl ? { panoramaUrl } : {}),
+      ...(panorama ? { panoramaUrl: panorama.url, panoramaSmallUrl: panorama.smallUrl } : {}),
       landlordId: landlordId,
       ownerId: landlordId,
       createdAt: serverTimestamp()
