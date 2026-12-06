@@ -1,7 +1,7 @@
 # HomeSweet — Project State & Architectural Blueprint
-> **Document Version:** 1.3.0  
+> **Document Version:** 1.4.0  
 > **Status:** Production-Ready MVP & Premium UX Enhanced  
-> **Last Verified Date:** November 10, 2026  
+> **Last Verified Date:** December 6, 2026  
 > **Target Repository:** `ThyrexGG/Internship-Project` (Branch: `main`)  
 > **Primary Authors & Maintainers:** HomeSweet Core Engineering Team
 
@@ -197,11 +197,12 @@ The routing system is configured via `src/router.js` using `createWebHistory()`.
 | `/payment` | `PaymentView.vue` | `Payment` | Resident | General checkout portal (supports `?id=<propId>`) |
 | `/checkout` | Redirects to `/payment` | — | Resident | Convenience alias for payment checkout |
 | `/property/:id/roommate`| `FindRoommateView.vue` | `FindRoommate` | Resident | Roommate application form for a specific property |
-| `/roommate-match` | `RoommateMatchView.vue` | `RoommateMatch` | Resident | Tinder-style swipeable roommate compatibility discovery |
+| `/roommate-match` | `RoommateMatchView.vue` | `RoommateMatch` | Resident | Join with five habits, see matches by score, ask, and chat only after both agree (see 6.10) |
 | `/chat` | `ChatView.vue` | `Chat` | Authenticated | Live 2-column messaging interface with real-time sync |
 | `/messages` | Redirects to `/chat` | — | Authenticated | Convenience alias for messaging |
 | `/privacy` | `LegalView.vue` | `Privacy` | Public | User-facing Privacy Policy & data-protection notice |
 | `/terms` | `LegalView.vue` | `Terms` | Public | User-facing Terms of Use |
+| `/safety` | `LegalView.vue` | `Safety` | Public | Anti-scam policy (linked from the Terms and the footer) |
 | `/verify-account` | `VerifyAccountView.vue` | — | Authenticated | 5-step biometric KYC account verification wizard (gated by `VUE_APP_KYC_MODE`) |
 | `/setup-account` | `SetupAccountView.vue` | — | Authenticated | Post-registration verification onboarding wrapper |
 | `/user-profile/:id` | `UserProfileView.vue` | `UserProfile` | Public / Resident | Resident public profile view with friend connect action |
@@ -455,7 +456,7 @@ The identity verification pipeline (`src/views/normal/VerifyAccountView.vue` and
 - Thin wrapper around **Pannellum** (`pannellum` npm package, v2.5.7), imported as a side-effect (`pannellum/build/pannellum.js` + `.css`) so the global `window.pannellum` API is available.
 - **Props:** `imageUrl` (required, `String`) — a single equirectangular (2:1 aspect ratio) panorama image URL.
 - **Lifecycle:** builds the viewer via `window.pannellum.viewer(el, { type: 'equirectangular', panorama, autoRotate: -2, mouseZoom: true, draggable: true, hfov: 100, ... })` on mount, rebuilds on `imageUrl` change, and calls `.destroy()` on unmount to avoid leaking WebGL contexts.
-- **Integration:** consumed by `PropertyDetailView.vue`'s 360° modal (see [5.1 §3](#3-propertydetailview-vue-marketplace-showcase--booking-engine)). A property opts in by setting `panoramaUrl` on its `properties/{id}` document — there is no dedicated upload UI yet (see [§10 Roadmap](#10-known-technical-limitations-edge-cases--roadmap)); the field is populated directly in Firestore or via seed data today.
+- **Integration:** consumed by `PropertyDetailView.vue`'s 360° modal (see [5.1 §3](#3-propertydetailview-vue-marketplace-showcase--booking-engine)). A property opts in by setting `panoramaUrl` on its `properties/{id}` document — landlords upload it from the listing form or the Rental tab. A second, lighter copy (2048 px, `panoramaSmallUrl`) is saved too: it is shown first on slow connections (with a "Load sharper photo" button) and as a preview otherwise. The viewer shows a loading message and an error with a retry button.
 
 ---
 
@@ -658,6 +659,13 @@ interface FriendRequestDocument {
 }
 ```
 
+### 6.8b Private documents: `users/{uid}/private/{details|push}`
+Readable by the owner and admins only (admins can list them with a collection-group query). `details`: `email`, `phone`, `dob`, `gender`, `status` (relationship), `emailAlerts`, `pushAlerts`. `push`: `tokens[]` (device addresses). The public `users/{uid}` document no longer holds email, phone, date of birth, gender or relationship status.
+
+### 6.10 Collections: `roommate_profiles/{uid}` and `roommate_matches/{fromUid_toUid}`
+`roommate_profiles`: only `uid, optedIn, displayName (first name), sleep, cleanliness, smoking, noise, study, updatedAt`. Visible to other signed-in users only while `optedIn` is true; the rules reject any other field. Matching (`src/services/roommateMatch.js`) uses only the five habits and never gender, relationship status or nationality.
+`roommate_matches`: `{ fromUid, toUid, fromName, toName, status: 'pending'|'accepted'|'declined' }`. Only the receiver can answer. The chat document is created only when the receiver accepts.
+
 ### 6.9 Collection: `messages` & `chats/{chatId}/messages`
 Bidirectional communication channels.
 ```typescript
@@ -845,6 +853,9 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
+### 9.3b Commands
+- `npm test`: unit tests. `npm run test:rules`: 15 security-rule tests on the emulators (Java 21). `npm run test:functions`: Cloud Functions logic; `npm --prefix functions run test:emulator`: the functions on the emulators.
+
 ### 9.4 Testing without touching real data
 Set `VUE_APP_USE_EMULATORS=on` (development builds only) with a `demo-` project id, and run the Firebase
 emulators for auth (9099), Firestore (8085) and Storage (9199). Java 21 is needed. The app then reads and
@@ -855,6 +866,15 @@ writes nothing in the real project, and `firestore.rules` can be checked before 
 ## 10. Known Technical Limitations, Edge Cases & Roadmap
 
 ### 10.1 Current Status & Fallbacks
+- **2026-12-06, Part B (branch `feat/part-b`, not released):**
+  1. *Security rules:* uploads only inside the uploader's own folder; applications can only be withdrawn (student) or decided (landlord); notifications are signed by their sender; chats are two people; email, gender and relationship status moved to the private document; 15 rule tests. **Needs `firebase deploy --only firestore:rules,storage`.**
+  2. *ID details:* admin button and banner delete them 30 days after a decision; `functions/` has the daily job (not deployed).
+  3. *Alerts:* `functions/` sends email (Resend) and push (FCM) for new notifications; Settings → Alerts. **Not deployed:** needs the Blaze plan, a budget alert and secrets (`functions/README.md`).
+  4. *Payments:* research only (`docs/feco301/13_PAYMENT_OPTIONS.md`). No payment code.
+  5. *Khmer/English:* login, search, property and application pages; machine-written Khmer, to be checked (`docs/feco301/14_KHMER_REVIEW.md`).
+  6. *Roommate matching* by habits (6.10).
+  7. *360°:* on a throttled slow 4G connection a 2 MB photo took 9.8 s; the lighter copy shows in 1.9 s. Fast 4G about 2.6 s.
+  8. *Documents:* anti-scam policy (`/safety`), guides in `docs/guides/`.
 - **2026-12-06:** made-up content and controls that did nothing were removed across the site; sample data now
   shows only with `VUE_APP_DEMO_DATA=on` (sample listings are always shown and labelled). Sign-up, publishing,
   applying, accepting, verification, listing checks, chat, feed, friends, 360° upload and deleting were run

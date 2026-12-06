@@ -38,6 +38,7 @@ const routes = [
   { path: '/messages', redirect: '/chat' },
   { path: '/privacy', name: 'Privacy', component: LegalView },
   { path: '/terms', name: 'Terms', component: LegalView },
+  { path: '/safety', name: 'Safety', component: LegalView },
   { path: '/admin', name: 'AdminPortal', component: AdminPortalView },
   { path: '/admin/login', redirect: '/admin' },
   { path: '/admin/verifications', name: 'AdminVerifications', component: AdminPortalView },

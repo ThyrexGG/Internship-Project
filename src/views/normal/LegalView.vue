@@ -10,6 +10,7 @@
       <nav class="legal-tabs" aria-label="Legal documents">
         <router-link to="/privacy" class="legal-tab" :class="{ active: doc === 'privacy' }">Privacy Policy</router-link>
         <router-link to="/terms" class="legal-tab" :class="{ active: doc === 'terms' }">Terms of Use</router-link>
+        <router-link to="/safety" class="legal-tab" :class="{ active: doc === 'safety' }">Anti-scam</router-link>
       </nav>
     </header>
 
@@ -141,7 +142,7 @@
       </article>
 
       <!-- ============ TERMS OF USE ============ -->
-      <article v-else class="legal-article">
+      <article v-else-if="doc === 'terms'" class="legal-article">
         <h1>Terms of Use</h1>
         <p class="legal-meta">Version {{ LEGAL_VERSION }} &middot; Last updated {{ LEGAL_UPDATED }}</p>
 
@@ -210,9 +211,58 @@
         <h2>10. Changes and contact</h2>
         <p>
           We may update these terms and will change the version above when we do. If you keep using HomeSweet after a
-          change you accept the new version. Questions: Settings &rarr; Help.
+          change you accept the new version. Questions: ask a member of the HomeSweet team.
         </p>
+        <h2>11. Scams</h2>
+        <p>Read our <router-link to="/safety">Anti-scam policy</router-link>. It explains how to check a landlord, what never to send, and how to report a listing.</p>
       </article>
+
+      <!-- ============ ANTI-SCAM POLICY ============ -->
+      <article v-else-if="doc === 'safety'" class="legal-article">
+        <h1>Anti-scam policy</h1>
+        <p class="legal-meta">Version {{ LEGAL_VERSION }} &middot; Last updated {{ LEGAL_UPDATED }}</p>
+
+        <h2>1. What HomeSweet does, and what it does not</h2>
+        <ul>
+          <li>Each listing shows a <strong>Trust Score</strong>. It shows what a HomeSweet admin was able to confirm. It is not a guarantee.</li>
+          <li>Anyone signed in can press <strong>Report this listing</strong>. The report goes to the admins, who can look into it.</li>
+          <li>HomeSweet does <strong>not</strong> take payments, hold deposits or sign leases for you. Any payment screen is a demonstration. We cannot get money back for you.</li>
+          <li>HomeSweet will never ask you for your password, an ID number or a payment in a message.</li>
+        </ul>
+
+        <h2>2. If you are looking for a room</h2>
+        <ul>
+          <li><strong>See the room and meet the landlord before you pay anything.</strong> Take a friend if you can.</li>
+          <li>Ask to see proof that the person owns or manages the place. Check that the name matches who you are paying.</li>
+          <li>Be careful if the rent is much lower than similar rooms, if you are pushed to pay today, or if the landlord says they are abroad.</li>
+          <li>Photos can be copied from other listings. Ask for a video call or a visit that shows the exact room.</li>
+          <li>Pay to a bank account in the landlord's name, not to a stranger or a person who only uses chat. Keep a written receipt and a written agreement.</li>
+          <li>Do not send photos of your ID or bank details in chat.</li>
+        </ul>
+
+        <h2>3. If you are a landlord</h2>
+        <ul>
+          <li>List only rooms you own or have permission to rent out. Use your own photos and true details.</li>
+          <li>Do not ask for fees to "reserve" a room before a student has seen it and agreed in writing.</li>
+          <li>Be ready to show proof of ownership or management when an admin asks. An unchecked listing is shown as unchecked.</li>
+        </ul>
+
+        <h2>4. What happens to a report</h2>
+        <p>
+          An admin looks at the listing and the report. The admin may ask the landlord for proof, and may remove the listing or the account if it looks like a scam.
+          We tell the person who reported only that it was received. We do not promise a time, because this is a student project.
+        </p>
+
+        <h2>5. If you have already been cheated</h2>
+        <ul>
+          <li>Stop sending money and keep every message, receipt and photo.</li>
+          <li>Report the listing here, so other students are warned.</li>
+          <li>Tell the police. HomeSweet is not a court or a bank and cannot return money.</li>
+        </ul>
+
+        <p>Related: <router-link to="/terms">Terms of Use</router-link> &middot; <router-link to="/privacy">Privacy Policy</router-link></p>
+      </article>
+
 
       <p class="legal-footer-link">
         Related: <router-link :to="doc === 'privacy' ? '/terms' : '/privacy'">{{ doc === 'privacy' ? 'Terms of Use' : 'Privacy Policy' }}</router-link>
@@ -231,7 +281,7 @@ import PrivacyHighlights from '../../components/PrivacyHighlights.vue'
 const route = useRoute()
 const router = useRouter()
 
-const doc = computed(() => (route.name === 'Terms' ? 'terms' : 'privacy'))
+const doc = computed(() => (route.name === 'Terms' ? 'terms' : route.name === 'Safety' ? 'safety' : 'privacy'))
 
 // Scroll to a section of the policy (from the "at a glance" tiles)
 function jumpTo(id) {

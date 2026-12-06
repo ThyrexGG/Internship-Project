@@ -30,6 +30,7 @@
           <ul>
             <li><a href="/privacy" @click.prevent="goTo('/privacy')">Privacy Policy</a></li>
             <li><a href="/terms" @click.prevent="goTo('/terms')">Terms of Use</a></li>
+            <li><a href="/safety" @click.prevent="goTo('/safety')">Anti-scam policy</a></li>
           </ul>
         </div>
         <div class="footer-col">

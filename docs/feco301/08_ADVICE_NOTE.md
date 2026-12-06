@@ -22,7 +22,12 @@ We recommend three things. Please reply "Agreed", or tell us what you would chan
 **Next step:** [add the result of the Bamnang interviews. Partnership is only worth proposing if they show interest.]
 
 ## What the landlord interviews told us
-[Add three findings. If they do not support recommendation 3, change it.]
+From two interviews (details in `11_LANDLORD_FINDINGS.md`):
+1. Late rent and damage to rooms are problems landlords face.
+2. Scams concern both, including others copying a landlord's photos and room details to take money. This supports checking listings.
+3. One landlord praised the idea and suggested reviews and a booking payment with an expiry date.
+
+We have not yet asked whether landlords would pay.
 
 ## What we need from you
 1. Your agreement or changes to the three points above.
