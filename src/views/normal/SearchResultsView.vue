@@ -71,13 +71,13 @@
             <line x1="9" y1="8" x2="15" y2="8"/>
             <line x1="17" y1="16" x2="23" y2="16"/>
           </svg>
-          <span>Filter & Sort</span>
+          <span>{{ $t('search.filterSort') }}</span>
         </button>
 
-        <span class="plum-nav-link" @click="$router.push('/home')">Become a host</span>
+        <span class="plum-nav-link" @click="$router.push('/home')">{{ $t('search.becomeHost') }}</span>
 
         <div class="plum-lang-currency">
-          <span>EN | $</span>
+          <LanguageSwitch />
         </div>
 
         <div class="plum-user-avatar-wrap" @click="$router.push('/home')">
@@ -105,13 +105,13 @@
       <section v-show="!isFullScreenMap" class="plum-listings-column">
         <!-- Header Info Bar -->
         <div class="listings-summary-header">
-          <h2 class="listings-count-title">{{ filteredProperties.length }} homes available</h2>
+          <h2 class="listings-count-title">{{ $t('search.homesAvailable', { n: filteredProperties.length }) }}</h2>
           <p class="listings-subtitle">
-            Homes in Phnom Penh. The Trust Score shows what HomeSweet has checked.
+            {{ $t('search.subtitle') }}
           </p>
         </div>
 
-        <button type="button" class="btn-show-map" @click="toggleFullScreenMap">Show map</button>
+        <button type="button" class="btn-show-map" @click="toggleFullScreenMap">{{ $t('search.showMap') }}</button>
 
         <!-- Horizontal Property Cards Feed -->
         <div class="plum-cards-list">
@@ -171,9 +171,9 @@
               </div>
 
               <div class="plum-property-specs">
-                <span>{{ prop.beds }} bedrooms</span>
+                <span>{{ $t('search.bedrooms', { n: prop.beds }) }}</span>
                 <span class="spec-dot">•</span>
-                <span>{{ prop.baths }} bathrooms</span>
+                <span>{{ $t('search.bathrooms', { n: prop.baths }) }}</span>
                 <span class="spec-dot">•</span>
                 <span>{{ prop.sqft }} m²</span>
               </div>
@@ -181,14 +181,14 @@
               <div class="plum-card-price-action-row">
                 <div class="plum-price-group">
                   <span class="plum-price-val">${{ prop.price }}</span>
-                  <span class="plum-price-sub">/ month</span>
+                  <span class="plum-price-sub">{{ $t('common.perMonth') }}</span>
                 </div>
                 <button 
                   type="button" 
                   class="btn-plum-view-detail" 
                   @click.stop="navigateToDetail(prop.id)"
                 >
-                  View Detail
+                  {{ $t('search.viewDetail') }}
                 </button>
               </div>
             </div>
@@ -304,14 +304,14 @@
                 <circle cx="11" cy="11" r="8"/>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"/>
               </svg>
-              <span>Search this area</span>
+              <span>{{ $t('search.searchArea') }}</span>
             </button>
 
             <button type="button" class="btn-fullscreen-toggle-pill" @click="toggleFullScreenMap">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
               </svg>
-              <span>Fullscreen</span>
+              <span>{{ $t('search.fullscreen') }}</span>
             </button>
           </div>
         </template>
@@ -450,7 +450,7 @@
                 <line x1="9" y1="8" x2="15" y2="8"/>
                 <line x1="17" y1="16" x2="23" y2="16"/>
               </svg>
-              <span>Filters</span>
+              <span>{{ $t('search.filters') }}</span>
             </button>
 
             <button type="button" class="btn-floating-square" title="Share" @click="handleShare">
@@ -485,7 +485,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
               <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
             </svg>
-            Show room list ({{ filteredProperties.length }})
+            {{ $t('search.showList', { n: filteredProperties.length }) }}
           </button>
 
           <!-- Focus Shade Layer on Map (active when user is viewing a house) -->
@@ -689,7 +689,7 @@
                     class="btn-view-detail-action" 
                     @click="navigateToDetail(selectedProperty.id)"
                   >
-                    View Detail
+                    {{ $t('search.viewDetail') }}
                   </button>
                 </div>
               </div>
@@ -712,13 +712,13 @@
     </main>
     <div v-if="isFilterPopoverOpen" class="filters-popover-card" @click.stop>
       <div class="popover-header">
-        <h4 class="popover-title">Filter & Sort Properties</h4>
+        <h4 class="popover-title">{{ $t('search.filterTitle') }}</h4>
         <button type="button" class="popover-close" @click="isFilterPopoverOpen = false">✕</button>
       </div>
 
       <div class="popover-body">
         <div class="filter-group">
-          <label class="filter-label">Price Range ($/month)</label>
+          <label class="filter-label">{{ $t('search.priceRange') }}</label>
           <div class="price-range-row">
             <input type="number" v-model.number="filterState.priceMin" placeholder="Min" class="filter-input-small" />
             <span>-</span>
@@ -727,44 +727,44 @@
         </div>
 
         <div class="filter-group">
-          <label class="filter-label">Property Type</label>
+          <label class="filter-label">{{ $t('search.propertyType') }}</label>
           <select v-model="filterState.type" class="filter-select">
-            <option value="Any type">Any type</option>
-            <option value="condo">Condo</option>
-            <option value="apartment">Apartment</option>
-            <option value="house">House</option>
-            <option value="studio">Studio</option>
+            <option value="Any type">{{ $t('search.anyType') }}</option>
+            <option value="condo">{{ $t('search.condo') }}</option>
+            <option value="apartment">{{ $t('search.apartment') }}</option>
+            <option value="house">{{ $t('search.house') }}</option>
+            <option value="studio">{{ $t('search.studio') }}</option>
           </select>
         </div>
 
         <div class="filter-group">
-          <label class="filter-label">Lease Duration</label>
+          <label class="filter-label">{{ $t('search.leaseDuration') }}</label>
           <div class="segmented-chips">
             <button 
               type="button" 
               class="chip-btn" 
               :class="{ active: filterState.period === 'Any' }" 
               @click="filterState.period = 'Any'"
-            >Any</button>
+            >{{ $t('search.any') }}</button>
             <button 
               type="button" 
               class="chip-btn" 
               :class="{ active: filterState.period === 'Short-term' }" 
               @click="filterState.period = 'Short-term'"
-            >Short-term</button>
+            >{{ $t('search.shortTerm') }}</button>
             <button 
               type="button" 
               class="chip-btn" 
               :class="{ active: filterState.period === 'Long-term' }" 
               @click="filterState.period = 'Long-term'"
-            >Long-term</button>
+            >{{ $t('search.longTerm') }}</button>
           </div>
         </div>
       </div>
 
       <div class="popover-footer">
-        <button type="button" class="btn-clear-filter" @click="resetFilters">Reset</button>
-        <button type="button" class="btn-apply-filter" @click="isFilterPopoverOpen = false">Apply</button>
+        <button type="button" class="btn-clear-filter" @click="resetFilters">{{ $t('common.reset') }}</button>
+        <button type="button" class="btn-apply-filter" @click="isFilterPopoverOpen = false">{{ $t('common.apply') }}</button>
       </div>
     </div>
 
@@ -868,6 +868,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } 
 import { useRouter } from 'vue-router'
 import { properties, globalSearchQuery, globalFilterState } from '../../store.js'
 import { loadRealListings } from '../../services/listings'
+import LanguageSwitch from '../../components/LanguageSwitch.vue'
 import { withinPrice } from '../../services/listingLookup'
 import TrustBadge from '../../components/TrustBadge.vue'
 import { auth, db } from '../../firebase'

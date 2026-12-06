@@ -12,11 +12,11 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M15 18l-6-6 6-6"/>
             </svg>
-            <span>Back to listings</span>
+            <span>{{ $t('property.backToListings') }}</span>
           </button>
           
           <div class="breadcrumb-trail">
-            <span class="crumb-link" @click="goBack">Home</span>
+            <span class="crumb-link" @click="goBack">{{ $t('property.home') }}</span>
             <span class="crumb-sep">/</span>
             <span class="crumb-link" @click="goBack">Phnom Penh</span>
             <span class="crumb-sep">/</span>
@@ -25,11 +25,12 @@
         </div>
 
         <div class="nav-right">
+          <LanguageSwitch />
           <button class="nav-action-pill" type="button" aria-label="Share this property" @click="handleShare">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/>
             </svg>
-            <span>Share</span>
+            <span>{{ $t('property.share') }}</span>
           </button>
           
           <button 
@@ -51,7 +52,7 @@
             >
               <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
             </svg>
-            <span>{{ property.liked ? 'Saved' : 'Save' }}</span>
+            <span>{{ property.liked ? $t('property.saved') : $t('property.save') }}</span>
           </button>
         </div>
       </div>
@@ -69,7 +70,7 @@
             <h1 class="property-main-title">{{ property.name }}</h1>
             <div class="header-badges">
               <TrustBadge :property="property" variant="chip" />
-              <span class="period-badge">{{ property.period || 'Long-term' }}</span>
+              <span class="period-badge">{{ (property.period === 'Short-term' ? $t('search.shortTerm') : $t('search.longTerm')) }}</span>
             </div>
           </div>
 
@@ -89,7 +90,7 @@
               <span>{{ property.location }}</span>
             </div>
             <span class="meta-dot">·</span>
-            <span class="meta-specs-brief">{{ property.beds }} Beds · {{ property.baths }} Baths · {{ property.sqft }} m²</span>
+            <span class="meta-specs-brief">{{ $t('property.brief', { beds: property.beds, baths: property.baths, area: property.sqft }) }}</span>
           </div>
 
           <TrustBadge :property="property" variant="panel" />
@@ -141,7 +142,7 @@
               <rect x="14" y="14" width="7" height="7"></rect>
               <rect x="3" y="14" width="7" height="7"></rect>
             </svg>
-            <span>Show all {{ propertyImages.length }} photos</span>
+            <span>{{ $t('property.showAllPhotos', { n: propertyImages.length }) }}</span>
           </button>
 
           <!-- 360° Virtual Tour Trigger -->
@@ -155,7 +156,7 @@
               <circle cx="12" cy="12" r="10"></circle>
               <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
             </svg>
-            <span>360&deg; Virtual Tour</span>
+            <span>{{ $t('property.tour360') }}</span>
           </button>
         </div>
 
@@ -223,20 +224,20 @@
               <div v-if="hostVerified" class="host-verified-check" title="Identity verified by HomeSweet">✓</div>
             </div>
             <div class="host-text-details">
-              <h2 class="host-title">Hosted by {{ hostData.name }}</h2>
+              <h2 class="host-title">{{ $t('property.hostedBy', { name: hostData.name }) }}</h2>
               <p class="host-subtext">{{ hostSubtext }}</p>
             </div>
             <button class="btn-chat-host" type="button" @click="handleChatHost">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
-              <span>Chat Host</span>
+              <span>{{ $t('property.chatHost') }}</span>
             </button>
           </section>
 
           <!-- ── BENTO PROPERTY HIGHLIGHTS ── -->
           <section class="bento-section">
-            <h2 class="section-title">Property Highlights</h2>
+            <h2 class="section-title">{{ $t('property.highlights') }}</h2>
             
             <div class="bento-grid">
               <!-- Large Bento Card 1: Bedrooms -->
@@ -247,8 +248,8 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">{{ property.bedrooms || property.beds }} Bedrooms</div>
-                  <div class="bento-label">{{ property.pax ? 'Maximum occupancy: ' + property.pax : 'Maximum occupancy: ' + NOT_PROVIDED.toLowerCase() }}</div>
+                  <div class="bento-value">{{ $t('property.bedroomsN', { n: property.bedrooms || property.beds }) }}</div>
+                  <div class="bento-label">{{ $t('property.occupancy', { value: property.pax || $t('common.notProvided') }) }}</div>
                 </div>
               </div>
 
@@ -260,7 +261,7 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">{{ property.baths }} Bathrooms</div>
+                  <div class="bento-value">{{ $t('property.bathroomsN', { n: property.baths }) }}</div>
                 </div>
               </div>
 
@@ -272,7 +273,7 @@
                   </svg>
                 </div>
                 <div class="bento-content">
-                  <div class="bento-value">{{ property.sqft }} m² Floor Area</div>
+                  <div class="bento-value">{{ $t('property.floorArea', { n: property.sqft }) }}</div>
                 </div>
               </div>
 
@@ -285,7 +286,7 @@
                 </div>
                 <div class="bento-content">
                   <div class="bento-value">{{ typeLabel }}</div>
-                  <div class="bento-label">{{ property.period || 'Long-term' }} rental</div>
+                  <div class="bento-label">{{ $t('property.rentalOf', { period: (property.period === 'Short-term' ? $t('search.shortTerm') : $t('search.longTerm')) }) }}</div>
                 </div>
               </div>
 
@@ -294,59 +295,59 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>
                 </svg>
-                <span>Wi-Fi</span>
+                <span>{{ $t('property.wifi') }}</span>
               </div>
 
               <div v-if="hasAmenity('ac')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
                 </svg>
-                <span>Air Conditioning</span>
+                <span>{{ $t('property.ac') }}</span>
               </div>
 
               <div v-if="hasAmenity('kitchen')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M18 3v18M6 3v7a4 4 0 0 0 4 4v7M3 3h6M15 3h6"/>
                 </svg>
-                <span>Kitchen</span>
+                <span>{{ $t('property.kitchen') }}</span>
               </div>
 
               <div v-if="hasAmenity('parking')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>
                 </svg>
-                <span>Parking</span>
+                <span>{{ $t('property.parking') }}</span>
               </div>
 
               <div v-if="hasAmenity('pool')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M2 12h20M2 17h20M2 7c4 0 4 3 8 3s4-3 8-3 4 3 8 3"/>
                 </svg>
-                <span>Swimming Pool</span>
+                <span>{{ $t('property.pool') }}</span>
               </div>
 
               <div v-if="hasAmenity('washer')" class="bento-card bento-small">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="2" width="18" height="20" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M12 18a5 5 0 0 0 5-5"/>
                 </svg>
-                <span>Washer</span>
+                <span>{{ $t('property.washer') }}</span>
               </div>
             </div>
           </section>
 
           <!-- ── DESCRIPTION SECTION ── -->
           <section class="description-section">
-            <h2 class="section-title">About this home</h2>
+            <h2 class="section-title">{{ $t('property.about') }}</h2>
             <div class="desc-text-wrapper">
               <p v-if="property.description" class="desc-paragraph desc-own">{{ property.description }}</p>
-              <p v-else class="desc-paragraph">The landlord has not written a description.</p>
+              <p v-else class="desc-paragraph">{{ $t('property.noDescription') }}</p>
             </div>
           </section>
 
           <!-- ── LOCATION ── -->
           <section class="neighborhood-section">
             <div class="neighborhood-header">
-              <h2 class="section-title">Location</h2>
+              <h2 class="section-title">{{ $t('property.location') }}</h2>
               <span class="location-tag">{{ property.location }}</span>
             </div>
 
@@ -363,7 +364,7 @@
                 </div>
               </div>
               <div class="map-action-footer">
-                <span>{{ property.lat && property.lng ? 'Coordinates: ' + property.lat + ', ' + property.lng : 'Map position not provided' }}</span>
+                <span>{{ property.lat && property.lng ? $t('property.coordinates', { lat: property.lat, lng: property.lng }) : $t('property.noMapPosition') }}</span>
                 <a 
                   v-if="property.lat && property.lng"
                   :href="`https://www.google.com/maps?q=${property.lat},${property.lng}`" 
@@ -374,7 +375,7 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
                   </svg>
-                  Open in Google Maps
+                  {{ $t('property.openMaps') }}
                 </a>
               </div>
             </div>
@@ -435,12 +436,12 @@
 
           <!-- ── CONTACT HOST SECTION ── -->
           <section v-if="!isSample" class="contact-section">
-            <h2 class="section-title">Contact the landlord</h2>
-            <p v-if="!hasLandlordContact" class="renters-subtext">The landlord has not added contact details yet. Use Messages to get in touch.</p>
+            <h2 class="section-title">{{ $t('property.contactLandlord') }}</h2>
+            <p v-if="!hasLandlordContact" class="renters-subtext">{{ $t('property.noContact') }}</p>
             <div v-else class="contact-channels-grid">
-              <div v-if="property.contactName" class="channel-pill"><div class="c-info"><span class="c-label">Name</span><span class="c-val">{{ property.contactName }}</span></div></div>
-              <div v-if="property.contactPhone" class="channel-pill ph"><div class="c-icon-badge">TEL</div><div class="c-info"><span class="c-label">Phone</span><span class="c-val">{{ property.contactPhone }}</span></div></div>
-              <div v-if="property.contactSocial" class="channel-pill"><div class="c-info"><span class="c-label">Social / chat</span><span class="c-val">{{ property.contactSocial }}</span></div></div>
+              <div v-if="property.contactName" class="channel-pill"><div class="c-info"><span class="c-label">{{ $t('property.name') }}</span><span class="c-val">{{ property.contactName }}</span></div></div>
+              <div v-if="property.contactPhone" class="channel-pill ph"><div class="c-icon-badge">TEL</div><div class="c-info"><span class="c-label">{{ $t('property.phone') }}</span><span class="c-val">{{ property.contactPhone }}</span></div></div>
+              <div v-if="property.contactSocial" class="channel-pill"><div class="c-info"><span class="c-label">{{ $t('property.social') }}</span><span class="c-val">{{ property.contactSocial }}</span></div></div>
             </div>
           </section>
 
@@ -482,7 +483,7 @@
               <div class="price-stack">
                 <span class="price-currency">$</span>
                 <span class="price-number">{{ property.price }}</span>
-                <span class="price-freq">/ month</span>
+                <span class="price-freq">{{ $t('common.perMonth') }}</span>
               </div>
               <div v-if="isSample" class="booking-guarantee-tag">Instant Booking (sample)</div>
             </div>
@@ -493,7 +494,7 @@
             <div class="booking-inputs-block">
               <!-- Check-in Date -->
               <div class="booking-input-row">
-                <label class="input-label" for="bookingCheckin">Move-in Date</label>
+                <label class="input-label" for="bookingCheckin">{{ $t('property.moveIn') }}</label>
                 <div class="date-input-wrap">
                   <input 
                     id="bookingCheckin" 
@@ -506,7 +507,7 @@
 
               <!-- Lease Duration Selection -->
               <div class="booking-input-row">
-                <label class="input-label">Lease Duration</label>
+                <label class="input-label">{{ $t('search.leaseDuration') }}</label>
                 <div class="duration-pill-group">
                   <button 
                     v-for="dur in durationOptions" 
@@ -523,12 +524,12 @@
 
               <!-- Guests Selection -->
               <div class="booking-input-row">
-                <label class="input-label">Occupants / Guests</label>
+                <label class="input-label">{{ $t('property.occupants') }}</label>
                 <select v-model="bookingForm.guests" class="booking-select-field" aria-label="Occupants / Guests">
-                  <option :value="1">1 Resident</option>
-                  <option :value="2">2 Residents</option>
-                  <option :value="3">3 Residents</option>
-                  <option :value="4">4 Residents</option>
+                  <option :value="1">{{ $t('property.residents', 1) }}</option>
+                  <option :value="2">{{ $t('property.residents', 2) }}</option>
+                  <option :value="3">{{ $t('property.residents', 3) }}</option>
+                  <option :value="4">{{ $t('property.residents', 4) }}</option>
                 </select>
               </div>
             </div>
@@ -536,23 +537,23 @@
             <!-- Price Breakdown Calculation -->
             <div class="booking-calculation">
               <div class="calc-line">
-                <span>Monthly Rent</span>
-                <span>{{ costs.rent === null ? NOT_PROVIDED : '$' + costs.rent }}</span>
+                <span>{{ $t('property.monthlyRent') }}</span>
+                <span>{{ costs.rent === null ? $t('common.notProvided') : '$' + costs.rent }}</span>
               </div>
               <div class="calc-line">
-                <span>Security Deposit</span>
-                <span>{{ costs.deposit === null ? NOT_PROVIDED : '$' + costs.deposit }}</span>
+                <span>{{ $t('property.deposit') }}</span>
+                <span>{{ costs.deposit === null ? $t('common.notProvided') : '$' + costs.deposit }}</span>
               </div>
               <div v-for="fee in costs.fees" :key="fee.label" class="calc-line">
-                <span>{{ fee.label }}</span>
-                <span class="calc-fee">{{ fee.value || NOT_PROVIDED }}</span>
+                <span>{{ $t('property.' + fee.key) }}</span>
+                <span class="calc-fee">{{ fee.value || $t('common.notProvided') }}</span>
               </div>
               <div class="calc-divider"></div>
               <div class="calc-line total-line">
-                <span>Known costs at signing</span>
-                <span class="total-amount">{{ costs.total === null ? NOT_PROVIDED : '$' + costs.total }}</span>
+                <span>{{ $t('property.knownCosts') }}</span>
+                <span class="total-amount">{{ costs.total === null ? $t('common.notProvided') : '$' + costs.total }}</span>
               </div>
-              <p class="calc-note">{{ costs.note }}</p>
+              <p class="calc-note">{{ costNote }}</p>
             </div>
 
             <!-- Action Buttons Stack (Preserving All Existing Functional Routes!) -->
@@ -566,7 +567,7 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
                 </svg>
-                <span>Rent House / Apply</span>
+                <span>{{ $t('property.rentApply') }}</span>
               </button>
 
               <!-- Secondary: Instant Pay -->
@@ -579,7 +580,7 @@
                   <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                   <line x1="1" y1="10" x2="23" y2="10"></line>
                 </svg>
-                <span>Pay Deposit Now</span>
+                <span>{{ $t('property.payDeposit') }}</span>
               </button>
 
               <!-- Roommate Match Link -->
@@ -592,7 +593,7 @@
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
                   <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" />
                 </svg>
-                <span>Find Roommate to Split</span>
+                <span>{{ $t('property.findRoommate') }}</span>
               </button>
 
               <!-- Landlord Profile Link -->
@@ -601,7 +602,7 @@
                 type="button" 
                 @click="handleViewLandlordProfile"
               >
-                <span>View Landlord Profile →</span>
+                <span>{{ $t('property.viewLandlord') }}</span>
               </button>
             </div>
 
@@ -625,7 +626,7 @@
     >
       <!-- Lightbox Header Bar -->
       <div class="lightbox-header">
-        <span class="lightbox-counter">Photo {{ lightboxIndex + 1 }} of {{ propertyImages.length }}</span>
+        <span class="lightbox-counter">{{ $t('property.photoOf', { n: lightboxIndex + 1, total: propertyImages.length }) }}</span>
         <button 
           class="lightbox-close-btn" 
           type="button" 
@@ -722,10 +723,10 @@
     <div class="mobile-sticky-bottom-bar mobile-only">
       <div class="mobile-bar-price">
         <span class="m-price">${{ property.price }}</span>
-        <span class="m-period">/ month</span>
+        <span class="m-period">{{ $t('common.perMonth') }}</span>
       </div>
       <button class="m-btn-apply" type="button" @click="handleRentApply">
-        Rent House
+        {{ $t('property.rentHouse') }}
       </button>
     </div>
 
@@ -744,7 +745,9 @@ import { useListing } from '../../composables/useListing'
 import GlobalFooter from '../../components/GlobalFooter.vue'
 import TrustBadge from '../../components/TrustBadge.vue'
 import { isSampleListing } from '../../services/trustScore'
-import { priceBreakdown, NOT_PROVIDED } from '../../services/pricing'
+import { priceBreakdown } from '../../services/pricing'
+import { useI18n } from 'vue-i18n'
+import LanguageSwitch from '../../components/LanguageSwitch.vue'
 import { DEMO_DATA } from '../../config/demo'
 import Panorama360Viewer from '../../components/Panorama360Viewer.vue'
 
@@ -754,6 +757,8 @@ const { property, status: listingStatus, reload } = useListing(route.params.id)
 
 const isSample = computed(() => isSampleListing(property.value))
 const costs = computed(() => priceBreakdown(property.value))
+const { t } = useI18n()
+const costNote = computed(() => t('property.notIncluded', { items: costs.value.leftOut.map(k => t('property.' + k)).join(', ') }))
 const hasLandlordContact = computed(() => !!(property.value && (property.value.contactName || property.value.contactPhone || property.value.contactSocial)))
 
 // Images Array

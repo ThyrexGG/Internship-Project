@@ -26,6 +26,13 @@ onUnmounted(() => {
 </script>
 
 <style>
+/* Khmer: Latin letters keep DM Sans, Khmer letters use Noto Sans Khmer */
+html[lang="km"] body,
+html[lang="km"] body * {
+  font-family: 'DM Sans', 'Noto Sans Khmer', 'Khmer UI', 'Leelawadee UI', sans-serif !important;
+  line-height: 1.6;
+}
+
 :root {
   /* Color Palette */
   --color-primary: #5C4E4E;

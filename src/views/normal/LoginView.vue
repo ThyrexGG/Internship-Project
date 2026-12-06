@@ -25,16 +25,16 @@
       <!-- Dynamic Hero Content -->
       <div class="hero-content">
         <h1 class="hero-title">
-          <span v-if="currentFormState === 'auth'">Find your<br />sweet home</span>
-          <span v-else>Safe and Convenient</span>
+          <span v-if="currentFormState === 'auth'">{{ $t('login.heroLine1') }}<br />{{ $t('login.heroLine2') }}</span>
+          <span v-else>{{ $t('login.tagline') }}</span>
         </h1>
         <p class="hero-subtitle">
           <span v-if="currentFormState === 'auth'">
-            Welcome to your comfort zone.<br />
-            Schedule a visit in just a few clicks.
+            {{ $t('login.welcome') }}<br />
+            {{ $t('login.schedule') }}
           </span>
           <span v-else>
-            Feel safe and free to choose your most capable roommate.
+            {{ $t('login.roommate') }}
           </span>
         </p>
         
@@ -84,6 +84,7 @@
         <!-- STATE 1: AUTHENTICATION (Login / Sign Up) -->
         <div v-if="currentFormState === 'auth'">
           <!-- Role Selector -->
+          <div class="login-lang"><LanguageSwitch /></div>
           <div class="role-selector">
             <button 
               type="button" 
@@ -95,7 +96,7 @@
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                 <polyline points="9 22 9 12 15 12 15 22"></polyline>
               </svg>
-              User
+              {{ $t('login.roleUser') }}
             </button>
             <button 
               type="button" 
@@ -110,36 +111,34 @@
                 <line x1="3" y1="9" x2="21" y2="9"></line>
                 <line x1="3" y1="15" x2="21" y2="15"></line>
               </svg>
-              Landlord
+              {{ $t('login.roleLandlord') }}
             </button>
           </div>
 
           <!-- Tabs -->
           <div class="auth-tabs">
             <button class="tab-btn" :class="{ active: activeTab === 'login' }" @click="activeTab = 'login'">
-              Login
+              {{ $t('login.tabLogin') }}
             </button>
             <button class="tab-btn" :class="{ active: activeTab === 'signup' }" @click="activeTab = 'signup'">
-              Sign up
+              {{ $t('login.tabSignup') }}
             </button>
           </div>
 
           <!-- Header -->
           <div class="form-header">
             <h2 class="form-title">
-              {{ selectedRole === 'landlord' ? (activeTab === 'login' ? 'Landlord Portal' : 'Register Landlord') : (activeTab === 'login' ? 'Welcome back!' : 'Create account') }}
+              {{ selectedRole === 'landlord' ? (activeTab === 'login' ? $t('login.titleLandlordLogin') : $t('login.titleLandlordSignup')) : (activeTab === 'login' ? $t('login.titleWelcome') : $t('login.titleCreate')) }}
             </h2>
             <p class="form-subtitle">
-              {{ selectedRole === 'landlord' 
-                ? 'Access your landlord dashboard to manage listings & bookings.' 
-                : (activeTab === 'login' ? 'Enter your credentials to access your account.' : 'Fill in the details below to get started.') }}
+              {{ selectedRole === 'landlord' ? $t('login.subLandlordLogin') : (activeTab === 'login' ? $t('login.subLogin') : $t('login.subSignup')) }}
             </p>
           </div>
 
           <!-- Form -->
           <form class="auth-form" :class="{ 'signup-grid': activeTab === 'signup' }" @submit.prevent="handleSubmit">
             <div class="field-group">
-              <label class="field-label">Email address</label>
+              <label class="field-label">{{ $t('login.email') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
@@ -158,7 +157,7 @@
 
             <div v-if="activeTab === 'signup'" class="name-fields-row">
               <div class="field-group">
-                <label class="field-label">First name</label>
+                <label class="field-label">{{ $t('login.firstName') }}</label>
                 <div class="input-wrapper">
                   <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
@@ -167,7 +166,7 @@
                 </div>
               </div>
               <div class="field-group">
-                <label class="field-label">Last name</label>
+                <label class="field-label">{{ $t('login.lastName') }}</label>
                 <div class="input-wrapper">
                   <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
@@ -179,7 +178,7 @@
 
             <!-- Age gate (signup only). The date is only used to check age and is never saved. -->
             <div v-if="activeTab === 'signup'" class="field-group half">
-              <label class="field-label" for="signup-dob">Date of birth <span class="age-chip">18+</span></label>
+              <label class="field-label" for="signup-dob">{{ $t('login.dob') }} <span class="age-chip">{{ $t('login.age18') }}</span></label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
@@ -203,9 +202,9 @@
 
             <div class="field-group" :class="{ half: activeTab === 'signup' }">
               <div class="field-label-row">
-                <label class="field-label">Password</label>
+                <label class="field-label">{{ $t('login.password') }}</label>
                 <button v-if="activeTab === 'login'" type="button" class="forgot-link" @click="handleForgotPassword">
-                  Forgot password?
+                  {{ $t('login.forgot') }}
                 </button>
               </div>
               <div class="input-wrapper password-wrapper">
@@ -237,7 +236,7 @@
               <label class="check-label">
                 <input type="checkbox" v-model="rememberMe" class="check-input" />
                 <span class="check-box" />
-                <span class="check-text">Remember me</span>
+                <span class="check-text">{{ $t('login.remember') }}</span>
               </label>
             </div>
 
@@ -247,10 +246,10 @@
                 <input type="checkbox" v-model="acceptTerms" class="check-input" @change="errors.terms = ''" />
                 <span class="check-box" />
                 <span class="check-text">
-                  I agree to the
-                  <router-link to="/terms" target="_blank" @click.stop>Terms of Use</router-link>
-                  and
-                  <router-link to="/privacy" target="_blank" @click.stop>Privacy Policy</router-link>.
+                  {{ $t('login.agreeTo') }}
+                  <router-link to="/terms" target="_blank" @click.stop>{{ $t('login.terms') }}</router-link>
+                  {{ $t('login.and') }}
+                  <router-link to="/privacy" target="_blank" @click.stop>{{ $t('login.privacy') }}</router-link>.
                 </span>
               </label>
               <span v-if="errors.terms" class="field-error">{{ errors.terms }}</span>
@@ -261,18 +260,18 @@
 
             <button type="submit" class="btn-primary" :disabled="isLoading">
               <span v-if="isLoading" class="spinner" />
-              <span v-else>{{ activeTab === 'login' ? 'Log In' : 'Create Account' }}</span>
+              <span v-else>{{ activeTab === 'login' ? $t('login.logIn') : $t('login.createAccount') }}</span>
             </button>
           </form>
 
           <p v-if="activeTab === 'login'" class="login-privacy-note">
-            We use your email only to sign you in. See our
-            <router-link to="/privacy" target="_blank">Privacy Policy</router-link>.
+            {{ $t('login.emailNote') }}
+            <router-link to="/privacy" target="_blank">{{ $t('login.privacy') }}</router-link>.
           </p>
 
           <!-- Divider -->
           <div class="divider">
-            <span class="divider-line" /><span class="divider-text">or continue with</span><span class="divider-line" />
+            <span class="divider-line" /><span class="divider-text">{{ $t('login.orContinue') }}</span><span class="divider-line" />
           </div>
 
           <!-- Social Buttons -->
@@ -292,13 +291,13 @@
         <!-- STATE 2: RESET PASSWORD -->
         <div v-else-if="currentFormState === 'forgot_password'">
           <div class="form-header centered">
-            <h2 class="form-title">Reset Password</h2>
-            <p class="form-subtitle">Enter your email and we will send you a reset link</p>
+            <h2 class="form-title">{{ $t('login.resetTitle') }}</h2>
+            <p class="form-subtitle">{{ $t('login.resetIntro') }}</p>
           </div>
 
           <form class="auth-form" novalidate @submit.prevent="handleSendReset">
             <div class="field-group">
-              <label class="field-label" for="reset-email">Email address</label>
+              <label class="field-label" for="reset-email">{{ $t('login.email') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
@@ -318,13 +317,13 @@
 
             <button type="submit" class="btn-primary" :disabled="isLoading">
               <span v-if="isLoading" class="spinner" />
-              <span v-else>Send reset link</span>
+              <span v-else>{{ $t('login.sendReset') }}</span>
             </button>
           </form>
 
           <div class="back-to-login">
             <button type="button" class="btn-link" @click="backToLogin">
-              Back to Log In
+              {{ $t('login.backToLogin') }}
             </button>
           </div>
         </div>
@@ -332,18 +331,17 @@
         <!-- STATE 3: RESET EMAIL REQUESTED -->
         <div v-else-if="currentFormState === 'reset_sent'">
           <div class="form-header centered" role="status">
-            <h2 class="form-title">Check your email</h2>
+            <h2 class="form-title">{{ $t('login.checkEmail') }}</h2>
             <p class="form-subtitle">
-              If an account exists for <strong>{{ resetEmail }}</strong>, a link to set a new password is on its way.
-              It can take a few minutes. Check your spam folder too.
+              {{ $t('login.resetSentA') }} <strong>{{ resetEmail }}</strong>{{ $t('login.resetSentB') }}
             </p>
           </div>
 
-          <button type="button" class="btn-primary" @click="backToLogin">Back to Log In</button>
+          <button type="button" class="btn-primary" @click="backToLogin">{{ $t('login.backToLogin') }}</button>
 
           <div class="back-to-login">
             <button type="button" class="btn-link" @click="currentFormState = 'forgot_password'">
-              Use a different email
+              {{ $t('login.differentEmail') }}
             </button>
           </div>
         </div>
@@ -351,7 +349,7 @@
         <!-- Bottom Guest Link -->
         <div class="guest-link">
           <button type="button" class="btn-guest" @click="handleGuest">
-            View as guest →
+            {{ $t('login.guest') }}
           </button>
         </div>
       </div>
@@ -370,6 +368,8 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { auth, db } from '../../firebase'
+import { t } from '../../i18n'
+import LanguageSwitch from '../../components/LanguageSwitch.vue'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, getAdditionalUserInfo, signOut, sendPasswordResetEmail, updateProfile } from 'firebase/auth'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
 import { buildConsentRecord, checkAge, MIN_AGE } from '../../config/legal'
@@ -441,14 +441,14 @@ function validateSignupGate() {
   let ok = true
   const age = checkAge(birthDate.value)
   if (age === 'invalid') {
-    errors.birth = 'Please enter your date of birth.'
+    errors.birth = t('login.errors.dobMissing')
     ok = false
   } else if (age === 'minor') {
-    errors.birth = `You must be ${MIN_AGE} or over. Nothing was saved.`
+    errors.birth = t('login.errors.minor', { age: MIN_AGE })
     ok = false
   }
   if (!acceptTerms.value) {
-    errors.terms = 'Please accept the Terms of Use and Privacy Policy to create an account.'
+    errors.terms = t('login.errors.acceptTerms')
     ok = false
   }
   return ok
@@ -457,11 +457,11 @@ function validateSignupGate() {
 function validate() {
   errors.email = ''; errors.password = ''; errors.terms = ''; errors.birth = ''; let valid = true
   if (activeTab.value === 'signup' && !validateSignupGate()) valid = false
-  if (!email.value || !/\S+@\S+\.\S+/.test(email.value)) { errors.email = 'Please enter a valid email.'; valid = false }
+  if (!email.value || !/\S+@\S+\.\S+/.test(email.value)) { errors.email = t('login.errors.validEmail'); valid = false }
   const minPassword = activeTab.value === 'signup' ? SIGNUP_MIN_PASSWORD : 6
-  if (!password.value || password.value.length < minPassword) { errors.password = `Password must be at least ${minPassword} characters.`; valid = false }
+  if (!password.value || password.value.length < minPassword) { errors.password = t('login.errors.passwordMin', { n: minPassword }); valid = false }
   if (activeTab.value === 'signup' && (!firstName.value.trim() || !lastName.value.trim())) { 
-    showToast('Please enter your first and last name.', 'error'); 
+    showToast(t('login.errors.names'), 'error'); 
     valid = false;
   }
   return valid
@@ -504,7 +504,7 @@ async function handleSubmit() {
         console.warn("Could not save the private email:", privErr)
       }
 
-      showToast('Account created successfully!', 'success')
+      showToast(t('login.errors.created'), 'success')
       if (selectedRole.value === 'landlord') {
         router.push('/landlord')
       } else {
@@ -513,7 +513,7 @@ async function handleSubmit() {
     } else {
       // Login User
       await signInWithEmailAndPassword(auth, email.value, password.value)
-      showToast('Welcome back!', 'success')
+      showToast(t('login.errors.welcomeBack'), 'success')
       if (selectedRole.value === 'landlord') {
         router.push('/landlord')
       } else {
@@ -523,15 +523,15 @@ async function handleSubmit() {
   } catch (error) {
     console.error("Auth Error:", error)
     if (error.code === 'auth/email-already-in-use') {
-      showToast('This email is already registered. Please log in.', 'error')
+      showToast(t('login.errors.emailTaken'), 'error')
     } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password') {
-      showToast('Invalid email or password.', 'error')
+      showToast(t('login.errors.badLogin'), 'error')
     } else if (error.code === 'auth/weak-password') {
-      showToast('Please choose a stronger password.', 'error')
+      showToast(t('login.errors.weakPassword'), 'error')
     } else if (error.code === 'auth/too-many-requests') {
-      showToast('Too many attempts. Please wait a few minutes and try again.', 'error')
+      showToast(t('login.errors.tooMany'), 'error')
     } else if (error.code === 'auth/network-request-failed') {
-      showToast('Network problem. Please check your connection and try again.', 'error')
+      showToast(t('login.errors.network'), 'error')
     } else {
       showToast(error.message, 'error')
     }
@@ -553,7 +553,7 @@ async function handleSocial(provider) {
       // account with no age check or consent. Undo that and send the person to Sign up.
       if (getAdditionalUserInfo(result)?.isNewUser && activeTab.value !== 'signup') {
         try { await user.delete() } catch (delErr) { await signOut(auth) }
-        showToast('No account found for this Google login. Please use Sign up first.', 'error')
+        showToast(t('login.errors.googleNoAccount'), 'error')
         return
       }
 
@@ -586,7 +586,7 @@ async function handleSocial(provider) {
           lastLogin: new Date().toISOString()
         }, { merge: true }) // merge: true ensures we don't overwrite existing data
         
-        showToast('Google Sign-In successful!', 'success')
+        showToast(t('login.errors.googleOk'), 'success')
         if (userRole === 'landlord') {
           router.push('/landlord')
         } else {
@@ -599,7 +599,7 @@ async function handleSocial(provider) {
       } catch (dbErr) {
         console.warn("Firestore write permissions missing, but Google Auth succeeded:", dbErr);
         // Fallback to selected role if DB fails
-        showToast('Google Sign-In successful!', 'success')
+        showToast(t('login.errors.googleOk'), 'success')
         if (selectedRole.value === 'landlord') {
           router.push('/landlord')
         } else {
@@ -635,7 +635,7 @@ async function handleSendReset() {
   errors.resetEmail = ''
   const address = resetEmail.value.trim()
   if (!/^\S+@\S+\.\S+$/.test(address)) {
-    errors.resetEmail = 'Please enter a valid email address.'
+    errors.resetEmail = t('login.errors.resetEmail')
     return
   }
 
@@ -650,12 +650,12 @@ async function handleSendReset() {
       resetEmail.value = address
       currentFormState.value = 'reset_sent'
     } else if (err.code === 'auth/invalid-email') {
-      errors.resetEmail = 'Please enter a valid email address.'
+      errors.resetEmail = t('login.errors.resetEmail')
     } else if (err.code === 'auth/too-many-requests') {
-      errors.resetEmail = 'Too many tries. Please wait a few minutes and try again.'
+      errors.resetEmail = t('login.errors.resetTooMany')
     } else {
       console.warn('Password reset failed:', err.code || err.message)
-      errors.resetEmail = 'We could not send the email. Check your connection and try again.'
+      errors.resetEmail = t('login.errors.resetFailed')
     }
   } finally {
     isLoading.value = false
@@ -1253,4 +1253,5 @@ function handleGuest() { router.push('/home') }
   .is-signup .btn-primary { height: 42px; }
   .is-signup .divider { margin: 6px 0; }
 }
+.login-lang { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 </style>

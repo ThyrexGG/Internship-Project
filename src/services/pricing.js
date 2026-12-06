@@ -19,9 +19,9 @@ export function priceBreakdown(listing) {
   const rent = toAmount(listing?.price)
   const deposit = toAmount(listing?.deposit)
   const fees = [
-    { label: 'Electricity', value: toFeeText(listing?.electricityRate) },
-    { label: 'Water', value: toFeeText(listing?.waterRate) },
-    { label: 'Other fees', value: toFeeText(listing?.otherFees) }
+    { key: 'electricity', label: 'Electricity', value: toFeeText(listing?.electricityRate) },
+    { key: 'water', label: 'Water', value: toFeeText(listing?.waterRate) },
+    { key: 'otherFees', label: 'Other fees', value: toFeeText(listing?.otherFees) }
   ]
   const leftOut = ['electricity', 'water', 'other fees']
   if (deposit === null) leftOut.unshift('the deposit')
@@ -29,6 +29,8 @@ export function priceBreakdown(listing) {
     rent,
     deposit,
     fees,
+    // the same list as "note", as keys, so the note can be written in any language
+    leftOut: [...(deposit === null ? ['itemDeposit'] : []), 'itemElectricity', 'itemWater', 'itemOther'],
     total: rent === null ? null : rent + (deposit ?? 0),
     note: `The total does not include ${leftOut.slice(0, -1).join(', ')} or ${leftOut[leftOut.length - 1]}.`
   }

@@ -10,6 +10,7 @@
             <path d="M15 18l-6-6 6-6"/>
           </svg>
         </button>
+        <LanguageSwitch class="app-lang" />
       </div>
       <div class="hero-img-wrap">
         <img :src="property.images[0]" alt="Property" class="hero-img" />
@@ -17,7 +18,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
           </svg>
-          Rent House
+          {{ $t('apply.header') }}
         </div>
       </div>
     </header>
@@ -28,12 +29,12 @@
       <!-- Title Row -->
       <div class="title-row">
         <div class="title-left">
-          <h1 class="form-title">Rental Application Form</h1>
+          <h1 class="form-title">{{ $t('apply.title') }}</h1>
           <p class="form-subtitle">{{ property.name }}</p>
         </div>
         <div class="title-right">
           <span class="price-val">${{ property.price }}</span>
-          <span class="price-period">/ monthly</span>
+          <span class="price-period">{{ $t('apply.perMonth') }}</span>
         </div>
       </div>
 
@@ -62,8 +63,8 @@
       <template v-if="currentStep === 1">
         <!-- House Information -->
         <section class="section">
-          <h2 class="section-heading">House Information</h2>
-          <p class="sub-heading">House detail</p>
+          <h2 class="section-heading">{{ $t('apply.houseInfo') }}</h2>
+          <p class="sub-heading">{{ $t('apply.houseDetail') }}</p>
           <div class="icons-row">
             <div class="d-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -76,13 +77,13 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
               </svg>
-              <span>{{ property.beds }} bed</span>
+              <span>{{ $t('apply.bed', { n: property.beds }) }}</span>
             </div>
             <div class="d-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
               </svg>
-              <span>{{ property.baths }} bath</span>
+              <span>{{ $t('apply.bath', { n: property.baths }) }}</span>
             </div>
             <div class="d-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -103,55 +104,55 @@
         <div class="card form-card">
           <!-- Lease Duration -->
           <div class="field-group">
-            <label class="field-label">Preferred Lease Duration</label>
+            <label class="field-label">{{ $t('apply.prefLease') }}</label>
             <div class="pill-row">
               <button
                 v-for="d in leaseDurations" :key="d"
                 class="pill-btn"
                 :class="{ active: form.leaseDuration === d }"
                 @click="form.leaseDuration = d"
-              >{{ d }} month</button>
+              >{{ $t('apply.monthN', { n: d }) }}</button>
             </div>
           </div>
 
           <div class="field-row">
             <div class="field-group">
-              <label class="field-label">Total Occupants</label>
+              <label class="field-label">{{ $t('apply.totalOcc') }}</label>
               <input class="field-input" v-model="form.occupants" placeholder="e.g. 2 people" />
             </div>
             <div class="field-group">
-              <label class="field-label">Pets</label>
+              <label class="field-label">{{ $t('apply.pets') }}</label>
               <input class="field-input" v-model="form.pets" placeholder="e.g. 1 cats" />
             </div>
             <div class="field-group">
-              <label class="field-label">Previous Rental Experience</label>
+              <label class="field-label">{{ $t('apply.prevRental') }}</label>
               <input class="field-input" v-model="form.rentalExp" placeholder="First time renting" />
             </div>
           </div>
 
           <div class="field-row">
             <div class="field-group">
-              <label class="field-label" for="move-in-date">Preferred move-in date</label>
+              <label class="field-label" for="move-in-date">{{ $t('apply.prefMoveIn') }}</label>
               <input id="move-in-date" class="field-input" type="date" v-model="form.moveInDate" />
-              <p class="field-hint">This is your preferred lease length. The landlord may counter-propose a different term.</p>
+              <p class="field-hint">{{ $t('apply.leaseNote') }}</p>
             </div>
             <div class="field-group">
-              <label class="field-label">Message to LandLord</label>
+              <label class="field-label">{{ $t('apply.msgToLandlord') }}</label>
               <textarea class="field-textarea" v-model="form.message"
                 placeholder="Introduce yourself – tell the landlord a bit about you, your lifestyle and why this property is a good fit."
               ></textarea>
             </div>
             <div class="field-group">
-              <label class="field-label">Monthly Income (USD)</label>
+              <label class="field-label">{{ $t('apply.income') }}</label>
               <input class="field-input" v-model="form.income" placeholder="e.g. 2500" />
-              <p class="field-hint">Income information is used only for landlord review and admin verification. No credit check is performed at this stage.</p>
+              <p class="field-hint">{{ $t('apply.incomeNote') }}</p>
             </div>
           </div>
         </div>
 
         <div class="nav-row">
           <span></span>
-          <button class="btn-next" @click="goToStep(2)">Next — Upload Documents</button>
+          <button class="btn-next" @click="goToStep(2)">{{ $t('apply.nextUpload') }}</button>
         </div>
       </template>
 
@@ -160,10 +161,10 @@
       ══════════════════════════════════════ -->
       <template v-if="currentStep === 2">
         <p class="demo-notice" role="note">
-          Prototype notice: documents chosen here are <strong>not uploaded or stored</strong>. Do not attach your real ID or bank statements. Share documents with the landlord directly once you have verified who they are.
+          {{ $t('apply.protoA') }} <strong>{{ $t('apply.protoB') }}</strong>{{ $t('apply.protoC') }}
         </p>
         <div class="card doc-card">
-          <p class="doc-title">Supporting Document <span class="doc-note">(optional but speeds up approval)</span></p>
+          <p class="doc-title">{{ $t('apply.supportingDoc') }} <span class="doc-note">{{ $t('apply.optionalFaster') }}</span></p>
           <div class="doc-upload-row">
             <label class="upload-zone">
               <input type="file" accept=".jpg,.png,.pdf" @change="handleFile($event, 'id')" hidden />
@@ -171,7 +172,7 @@
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.5">
                   <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>
                 </svg>
-                <span v-if="!form.idFile" class="upload-label">ID / Passport<br/><span class="upload-hint">JPG, PNG or PDF</span></span>
+                <span v-if="!form.idFile" class="upload-label">{{ $t('apply.idPassport') }}<br/><span class="upload-hint">{{ $t('apply.jpgPngPdf') }}</span></span>
                 <span v-else class="upload-label uploaded">✓ {{ form.idFile.name }}</span>
               </div>
             </label>
@@ -181,7 +182,7 @@
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.5">
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
                 </svg>
-                <span v-if="!form.incomeFile" class="upload-label">Proof of Income<br/><span class="upload-hint">Payslip or bank statement</span></span>
+                <span v-if="!form.incomeFile" class="upload-label">{{ $t('apply.proofIncome') }}<br/><span class="upload-hint">{{ $t('apply.payslip') }}</span></span>
                 <span v-else class="upload-label uploaded">✓ {{ form.incomeFile.name }}</span>
               </div>
             </label>
@@ -189,24 +190,24 @@
         </div>
 
         <div class="card decl-card">
-          <p class="decl-title">Declarations</p>
+          <p class="decl-title">{{ $t('apply.declarations') }}</p>
           <label class="decl-item">
             <input type="checkbox" v-model="form.decl1" />
-            <span>I confirm all information provided is accurate and complete to the best of my knowledge.</span>
+            <span>{{ $t('apply.decl1') }}</span>
           </label>
           <label class="decl-item">
             <input type="checkbox" v-model="form.decl2" />
-            <span>I understand this is an <strong>application only</strong> – no payment will be charged until my application is approved by both the landlord and admin.</span>
+            <span>{{ $t('apply.decl2A') }} <strong>{{ $t('apply.decl2B') }}</strong> {{ $t('apply.decl2C') }}</span>
           </label>
           <label class="decl-item">
             <input type="checkbox" v-model="form.decl3" />
-            <span>I agree to the <u>Terms of Service</u> and <u>Privacy Policy</u>.</span>
+            <span>{{ $t('apply.decl3a') }} <u>{{ $t('apply.terms') }}</u> {{ $t('apply.and') }} <u>{{ $t('apply.privacy') }}</u>.</span>
           </label>
         </div>
 
         <div class="nav-row">
-          <button class="btn-back" @click="goToStep(1)">← Back</button>
-          <button class="btn-next" :disabled="!canProceedStep2" @click="goToStep(3)">Next — Review Application</button>
+          <button class="btn-back" @click="goToStep(1)">{{ $t('apply.back') }}</button>
+          <button class="btn-next" :disabled="!canProceedStep2" @click="goToStep(3)">{{ $t('apply.nextReview') }}</button>
         </div>
       </template>
 
@@ -215,8 +216,8 @@
       ══════════════════════════════════════ -->
       <template v-if="currentStep === 3">
         <div class="review-header-card">
-          <p class="review-section-title">Review your application before submitting</p>
-          <p class="review-note">Please check all details carefully. You can go back to make changes.</p>
+          <p class="review-section-title">{{ $t('apply.reviewTitle') }}</p>
+          <p class="review-note">{{ $t('apply.reviewSub') }}</p>
         </div>
 
         <!-- Property Summary -->
@@ -225,19 +226,19 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
-            Property
+            {{ $t('apply.property') }}
           </div>
           <div class="review-row">
-            <span class="review-label">Property</span>
+            <span class="review-label">{{ $t('apply.property') }}</span>
             <span class="review-val">{{ property.name }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Location</span>
+            <span class="review-label">{{ $t('apply.locationLabel') }}</span>
             <span class="review-val">{{ property.location }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Monthly Rent</span>
-            <span class="review-val">${{ property.price }} / month</span>
+            <span class="review-label">{{ $t('apply.monthlyRent') }}</span>
+            <span class="review-val">${{ property.price }} {{ $t('common.perMonth') }}</span>
           </div>
         </div>
 
@@ -247,34 +248,34 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
             </svg>
-            Application Details
+            {{ $t('apply.details') }}
           </div>
           <div class="review-row">
-            <span class="review-label">Lease Duration</span>
-            <span class="review-val">{{ form.leaseDuration }} months</span>
+            <span class="review-label">{{ $t('apply.leaseDuration') }}</span>
+            <span class="review-val">{{ $t('apply.months', { n: form.leaseDuration }) }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Total Occupants</span>
+            <span class="review-label">{{ $t('apply.totalOcc') }}</span>
             <span class="review-val">{{ form.occupants || '—' }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Pets</span>
+            <span class="review-label">{{ $t('apply.pets') }}</span>
             <span class="review-val">{{ form.pets || '—' }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Rental Experience</span>
+            <span class="review-label">{{ $t('apply.rentalExp') }}</span>
             <span class="review-val">{{ form.rentalExp || '—' }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Move-in Date</span>
+            <span class="review-label">{{ $t('apply.moveIn') }}</span>
             <span class="review-val">{{ form.moveInDate || '—' }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Monthly Income</span>
+            <span class="review-label">{{ $t('apply.monthlyIncome') }}</span>
             <span class="review-val">{{ form.income ? '$' + form.income : '—' }}</span>
           </div>
           <div class="review-row tall">
-            <span class="review-label">Message</span>
+            <span class="review-label">{{ $t('apply.message') }}</span>
             <span class="review-val message-val">{{ form.message || '—' }}</span>
           </div>
         </div>
@@ -285,18 +286,18 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
             </svg>
-            Uploaded Documents
+            {{ $t('apply.uploaded') }}
           </div>
           <div class="review-row">
-            <span class="review-label">ID / Passport</span>
+            <span class="review-label">{{ $t('apply.idPassport') }}</span>
             <span class="review-val" :class="{ 'uploaded-tag': form.idFile }">
-              {{ form.idFile ? '✓ ' + form.idFile.name : 'Not uploaded' }}
+              {{ form.idFile ? '✓ ' + form.idFile.name : $t('apply.notUploaded') }}
             </span>
           </div>
           <div class="review-row">
-            <span class="review-label">Proof of Income</span>
+            <span class="review-label">{{ $t('apply.proofIncome') }}</span>
             <span class="review-val" :class="{ 'uploaded-tag': form.incomeFile }">
-              {{ form.incomeFile ? '✓ ' + form.incomeFile.name : 'Not uploaded' }}
+              {{ form.incomeFile ? '✓ ' + form.incomeFile.name : $t('apply.notUploaded') }}
             </span>
           </div>
         </div>
@@ -307,48 +308,48 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 6L9 17l-5-5"/>
             </svg>
-            Declarations
+            {{ $t('apply.declarations') }}
           </div>
           <div class="review-row">
-            <span class="review-label">Information accurate</span>
-            <span class="review-val" :class="{ 'decl-yes': form.decl1, 'decl-no': !form.decl1 }">{{ form.decl1 ? '✓ Agreed' : '✗ Not agreed' }}</span>
+            <span class="review-label">{{ $t('apply.infoAccurate') }}</span>
+            <span class="review-val" :class="{ 'decl-yes': form.decl1, 'decl-no': !form.decl1 }">{{ form.decl1 ? $t('apply.agreed') : $t('apply.notAgreed') }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Application only (no payment)</span>
-            <span class="review-val" :class="{ 'decl-yes': form.decl2, 'decl-no': !form.decl2 }">{{ form.decl2 ? '✓ Agreed' : '✗ Not agreed' }}</span>
+            <span class="review-label">{{ $t('apply.appOnly') }}</span>
+            <span class="review-val" :class="{ 'decl-yes': form.decl2, 'decl-no': !form.decl2 }">{{ form.decl2 ? $t('apply.agreed') : $t('apply.notAgreed') }}</span>
           </div>
           <div class="review-row">
-            <span class="review-label">Terms & Privacy Policy</span>
-            <span class="review-val" :class="{ 'decl-yes': form.decl3, 'decl-no': !form.decl3 }">{{ form.decl3 ? '✓ Agreed' : '✗ Not agreed' }}</span>
+            <span class="review-label">{{ $t('apply.termsPrivacy') }}</span>
+            <span class="review-val" :class="{ 'decl-yes': form.decl3, 'decl-no': !form.decl3 }">{{ form.decl3 ? $t('apply.agreed') : $t('apply.notAgreed') }}</span>
           </div>
         </div>
 
         <!-- Estimated Costs -->
         <div class="card cost-card">
-          <p class="cost-title">Estimated Costs</p>
+          <p class="cost-title">{{ $t('apply.estimated') }}</p>
           <div class="cost-row">
-            <span class="cost-label"><strong>Monthly rent</strong></span>
+            <span class="cost-label"><strong>{{ $t('apply.monthlyRentLower') }}</strong></span>
             <span class="cost-val"><strong>${{ property.price }}</strong></span>
           </div>
           <div class="cost-row sub">
-            <span class="cost-label">Security deposit</span>
-            <span class="cost-val">{{ costs.deposit === null ? NOT_PROVIDED : '$' + costs.deposit }}</span>
+            <span class="cost-label">{{ $t('apply.deposit') }}</span>
+            <span class="cost-val">{{ costs.deposit === null ? $t('common.notProvided') : '$' + costs.deposit }}</span>
           </div>
           <div class="divider"></div>
           <div class="cost-row grand">
-            <span class="cost-label">Known costs at signing</span>
+            <span class="cost-label">{{ $t('apply.knownCosts') }}</span>
             <span class="cost-val">${{ costs.total }}</span>
           </div>
-          <p class="cost-note">{{ costs.note }}</p>
+          <p class="cost-note">{{ costNote }}</p>
         </div>
 
         <p v-if="submitError" class="submit-error" role="alert">{{ submitError }}</p>
 
         <div class="nav-row">
-          <button class="btn-back" :disabled="isSubmitting" @click="goToStep(2)">← Back</button>
+          <button class="btn-back" :disabled="isSubmitting" @click="goToStep(2)">{{ $t('apply.back') }}</button>
           <button class="btn-submit" :disabled="isSubmitting" @click="submitApplication">
-            <span v-if="isSubmitting">Submitting Application...</span>
-            <span v-else>Submit Application</span>
+            <span v-if="isSubmitting">{{ $t('apply.submitting') }}</span>
+            <span v-else>{{ $t('apply.submit') }}</span>
           </button>
         </div>
       </template>
@@ -365,28 +366,27 @@
             <path d="M20 6L9 17l-5-5"/>
           </svg>
         </div>
-        <h2 class="confirm-title">Application Submitted!</h2>
+        <h2 class="confirm-title">{{ $t('apply.doneTitle') }}</h2>
         <p class="confirm-desc">
-          Your rental application for <strong>{{ property.name }}</strong> has been received.
-          No payment has been taken — you'll be contacted once the landlord and admin have reviewed it.
+          {{ $t('apply.doneA') }} <strong>{{ property.name }}</strong> {{ $t('apply.doneC') }}
         </p>
 
         <!-- Summary Pill -->
         <div class="confirm-summary">
           <div class="confirm-summary-row" v-if="submittedApplicationId">
-            <span class="cs-label">Application Ref</span>
+            <span class="cs-label">{{ $t('apply.doneRef') }}</span>
             <span class="cs-val" style="font-family: monospace; font-size: 0.78rem;">#{{ submittedApplicationId.slice(0, 10).toUpperCase() }}</span>
           </div>
           <div class="confirm-summary-row">
-            <span class="cs-label">Property</span>
+            <span class="cs-label">{{ $t('apply.property') }}</span>
             <span class="cs-val">{{ property.name }}</span>
           </div>
           <div class="confirm-summary-row">
             <span class="cs-label">Lease</span>
-            <span class="cs-val">{{ form.leaseDuration }} months</span>
+            <span class="cs-val">{{ $t('apply.months', { n: form.leaseDuration }) }}</span>
           </div>
           <div class="confirm-summary-row">
-            <span class="cs-label">Known costs at signing</span>
+            <span class="cs-label">{{ $t('apply.knownCosts') }}</span>
             <span class="cs-val">${{ costs.total }}</span>
           </div>
         </div>
@@ -396,30 +396,30 @@
           <div class="timeline-item">
             <div class="tl-dot done"></div>
             <div class="tl-content">
-              <span class="tl-label">Application received</span>
-              <span class="tl-time">Just now</span>
+              <span class="tl-label">{{ $t('apply.received') }}</span>
+              <span class="tl-time">{{ $t('apply.justNow') }}</span>
             </div>
           </div>
           <div class="tl-line"></div>
           <div class="timeline-item">
             <div class="tl-dot pending"></div>
             <div class="tl-content">
-              <span class="tl-label">Landlord review</span>
-              <span class="tl-time">24–48 hrs</span>
+              <span class="tl-label">{{ $t('apply.landlordReview') }}</span>
+              <span class="tl-time">{{ $t('apply.hours2448') }}</span>
             </div>
           </div>
           <div class="tl-line"></div>
           <div class="timeline-item">
             <div class="tl-dot pending"></div>
             <div class="tl-content">
-              <span class="tl-label">Admin approval</span>
-              <span class="tl-time">24–72 hrs</span>
+              <span class="tl-label">{{ $t('apply.adminApproval') }}</span>
+              <span class="tl-time">{{ $t('apply.hours2472') }}</span>
             </div>
           </div>
         </div>
 
-        <button class="got-it-btn" @click="$router.push('/home')">Back to Home</button>
-        <button class="view-prop-btn" @click="$router.push(`/property/${propertyId}`)">View Property</button>
+        <button class="got-it-btn" @click="$router.push('/home')">{{ $t('apply.backHome') }}</button>
+        <button class="view-prop-btn" @click="$router.push(`/property/${propertyId}`)">{{ $t('apply.viewProperty') }}</button>
       </div>
     </div>
 
@@ -432,7 +432,9 @@ import { useRoute, useRouter } from 'vue-router'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
 import { notifyUser } from '../../services/notifications'
-import { priceBreakdown, NOT_PROVIDED } from '../../services/pricing'
+import { priceBreakdown } from '../../services/pricing'
+import { useI18n } from 'vue-i18n'
+import LanguageSwitch from '../../components/LanguageSwitch.vue'
 import { accountName } from '../../services/session'
 import { db, auth } from '../../firebase.js'
 import { collection, addDoc } from 'firebase/firestore'
@@ -467,6 +469,8 @@ const form = ref({
 })
 
 const costs = computed(() => priceBreakdown(property.value))
+const { t } = useI18n()
+const costNote = computed(() => t('property.notIncluded', { items: costs.value.leftOut.map(k => t('property.' + k)).join(', ') }))
 
 const canProceedStep2 = computed(() => form.value.decl1 && form.value.decl2 && form.value.decl3)
 
@@ -582,6 +586,9 @@ const handleBack = () => {
   position: absolute;
   top: 16px; left: 20px;
   z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .back-btn {
   width: 36px; height: 36px;
