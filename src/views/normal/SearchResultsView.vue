@@ -56,7 +56,8 @@
       <div class="plum-header-right">
         <button 
           type="button" 
-          class="btn-plum-filter" 
+          class="btn-plum-filter"
+          :aria-label="$t('search.filterSort')"
           :class="{ active: isFilterPopoverOpen }"
           @click="isFilterPopoverOpen = !isFilterPopoverOpen"
         >
@@ -1173,9 +1174,7 @@ function mountMap() {
       }
       dismissCards()
     })
-    googleMap.addListener('dragstart', () => {
-      dismissCards()
-    })
+    // Dragging the map must not cancel the chosen home or its route. Only a tap on empty map does.
 
     // Places autocomplete if input exists
     if (mapSearchInput.value && window.google.maps.places) {
@@ -3139,6 +3138,10 @@ watch(filteredProperties, () => {
   }
 }
 
+@media (max-width: 360px) {
+  .plum-brand-text { display: none; }
+}
+
 @media (max-width: 640px) {
   .plum-nav-header {
     height: 60px;
@@ -3153,15 +3156,25 @@ watch(filteredProperties, () => {
     gap: 8px;
   }
 
-  .plum-nav-link,
-  .plum-lang-currency {
+  .plum-nav-link {
     display: none !important;
   }
 
+  /* Filter becomes a round icon button, so the language button fits beside it in any language */
   .btn-plum-filter {
-    padding: 6px 10px;
-    font-size: 0.8rem;
-    gap: 6px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .btn-plum-filter span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .plum-listings-column {

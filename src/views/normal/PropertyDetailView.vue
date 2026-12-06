@@ -8,7 +8,7 @@
     <nav class="detail-nav-bar" aria-label="Breadcrumb navigation">
       <div class="nav-bar-container">
         <div class="nav-left">
-          <button class="nav-back-btn" type="button" aria-label="Back to listings" @click="goBack">
+          <button class="nav-back-btn" type="button" :aria-label="$t('property.backToListings')" @click="goBack">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M15 18l-6-6 6-6"/>
             </svg>
@@ -26,7 +26,7 @@
 
         <div class="nav-right">
           <LanguageSwitch />
-          <button class="nav-action-pill" type="button" aria-label="Share this property" @click="handleShare">
+          <button class="nav-action-pill" type="button" :aria-label="$t('property.share')" @click="handleShare">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/>
             </svg>
@@ -37,7 +37,7 @@
             class="nav-action-pill favorite-pill" 
             :class="{ active: property.liked }"
             type="button" 
-            :aria-label="property.liked ? 'Remove from saved' : 'Save property'"
+            :aria-label="property.liked ? $t('property.saved') : $t('property.save')"
             @click="toggleFavorite"
           >
             <svg 
@@ -748,6 +748,7 @@ import { isSampleListing } from '../../services/trustScore'
 import { priceBreakdown } from '../../services/pricing'
 import { useI18n } from 'vue-i18n'
 import LanguageSwitch from '../../components/LanguageSwitch.vue'
+import { goBackOr } from '../../services/navigation'
 import { DEMO_DATA } from '../../config/demo'
 import Panorama360Viewer from '../../components/Panorama360Viewer.vue'
 
@@ -836,11 +837,8 @@ const toggleFavorite = () => {
 }
 
 const goBack = () => {
-  if (route.query.from === 'search') {
-    router.push('/search')
-  } else {
-    router.push('/home')
-  }
+  // Back goes to the page you came from. Only a page opened directly (no earlier page) uses a fixed place.
+  goBackOr(router, route.query.from === 'search' ? '/search' : '/home')
 }
 
 const handleShare = () => {
@@ -2549,11 +2547,34 @@ const reviews = [
   .mobile-only { display: flex !important; }
 
   .nav-bar-container {
-    padding: 10px 16px;
+    padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+    gap: 8px;
   }
+
+  .nav-left { gap: 0; flex: none; }
+  .nav-right { gap: 8px; flex: 1; justify-content: flex-end; min-width: 0; }
 
   .breadcrumb-trail {
     display: none;
+  }
+
+  /* One tidy row on a phone: round icon buttons, words only for screen readers */
+  .nav-back-btn,
+  .nav-action-pill {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .nav-back-btn span,
+  .nav-action-pill span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .detail-container {

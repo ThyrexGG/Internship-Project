@@ -66,12 +66,12 @@
           <h2 class="section-heading">{{ $t('apply.houseInfo') }}</h2>
           <p class="sub-heading">{{ $t('apply.houseDetail') }}</p>
           <div class="icons-row">
-            <div class="d-icon">
+            <div v-if="property.pax" class="d-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
                 <path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
               </svg>
-              <span>{{ property.pax || '2/4 pax' }}</span>
+              <span>{{ property.pax }}</span>
             </div>
             <div class="d-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -85,17 +85,11 @@
               </svg>
               <span>{{ $t('apply.bath', { n: property.baths }) }}</span>
             </div>
-            <div class="d-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/>
-              </svg>
-              <span>1 int</span>
-            </div>
-            <div class="d-icon">
+            <div v-if="property.sqft" class="d-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="18" height="18" rx="2"/>
               </svg>
-              <span>{{ property.sqft }}m²</span>
+              <span>{{ property.sqft }} m²</span>
             </div>
           </div>
         </section>
@@ -429,6 +423,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { goBackOr } from '../../services/navigation'
 import ListingMissing from '../../components/ListingMissing.vue'
 import { useListing } from '../../composables/useListing'
 import { notifyUser } from '../../services/notifications'
@@ -558,7 +553,7 @@ const submitApplication = async () => {
 
 const handleBack = () => {
   if (currentStep.value === 1) {
-    router.push(`/property/${propertyId}`)
+    goBackOr(router, `/property/${propertyId}`)
   } else if (currentStep.value === 4) {
     router.push('/home')
   } else {
@@ -584,10 +579,11 @@ const handleBack = () => {
 .app-hero { background: #fff; position: relative; }
 .app-top-bar {
   position: absolute;
-  top: 16px; left: 20px;
+  top: 16px; left: 20px; right: 20px;
   z-index: 20;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 .back-btn {
@@ -696,16 +692,16 @@ const handleBack = () => {
 .section { margin-bottom: 24px; }
 .section-heading { font-size: 1.25rem; font-weight: 700; color: #1e1b18; margin: 0 0 6px; letter-spacing: -0.3px; }
 .sub-heading { font-size: 0.9rem; font-weight: 600; color: #56626e; margin: 0 0 14px; }
-.icons-row { 
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 12px; 
+.icons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .d-icon {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  padding: 14px 10px;
-  border: 1px solid rgba(220, 214, 205, 0.75); border-radius: 12px;
-  font-size: 0.84rem; font-weight: 600; color: #2b2723; background: #ffffff;
+  display: inline-flex; flex-direction: row; align-items: center; gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid rgba(220, 214, 205, 0.75); border-radius: 50px;
+  font-size: 0.88rem; font-weight: 600; color: #2b2723; background: #ffffff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(42, 36, 33, 0.04);
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1051,8 +1047,8 @@ const handleBack = () => {
   .form-subtitle { font-size: 0.8rem; }
   .price-val { font-size: 1.15rem; }
 
-  .icons-row { gap: 6px; }
-  .d-icon { width: 50px; height: 50px; font-size: 0.55rem; }
+  .icons-row { gap: 8px; }
+  .d-icon { padding: 8px 13px; font-size: 0.84rem; }
 
   .card { padding: 14px; border-radius: 10px; margin-bottom: 12px; }
 
