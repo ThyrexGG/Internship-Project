@@ -318,13 +318,40 @@ service cloud.firestore {
       );
     }
 
-    match /roommate_requests/{requestId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
-        request.resource.data.senderId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (
-        resource.data.senderId == request.auth.uid ||
+    // Roommate matching by habits. Only five habits and a first name are stored (no gender,
+    // relationship status or nationality). Profiles are visible only when the person chose to take part.
+    match /roommate_profiles/{profileUid} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == profileUid ||
+        resource.data.optedIn == true ||
         isAdmin()
+      );
+      allow create, update: if isOwner(profileUid) &&
+        request.resource.data.uid == profileUid &&
+        request.resource.data.optedIn is bool &&
+        request.resource.data.keys().hasOnly(['uid', 'optedIn', 'displayName', 'sleep', 'cleanliness', 'smoking', 'noise', 'study', 'updatedAt']);
+      allow delete: if isOwner(profileUid) || isAdmin();
+    }
+
+    // A request from one student to another. The other student answers; chat opens only after "accepted".
+    match /roommate_matches/{matchId} {
+      allow read: if isAuthenticated() && (
+        resource.data.fromUid == request.auth.uid ||
+        resource.data.toUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() &&
+        request.resource.data.fromUid == request.auth.uid &&
+        request.resource.data.toUid != request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        matchId == request.auth.uid + '_' + request.resource.data.toUid;
+      allow update: if isAuthenticated() &&
+        resource.data.toUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt']) &&
+        request.resource.data.status in ['accepted', 'declined'];
+      allow delete: if isAuthenticated() && (
+        resource.data.fromUid == request.auth.uid ||
+        resource.data.toUid == request.auth.uid
       );
     }
   }

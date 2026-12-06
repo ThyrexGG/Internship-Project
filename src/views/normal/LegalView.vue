@@ -43,6 +43,7 @@
             <tbody>
               <tr><td>Account details: name, email, role (tenant or landlord), sign-in method</td><td>To create and secure your account.</td></tr>
               <tr><td>Consent record: which version of this policy you accepted, and when. (Not your date of birth: see section 8.)</td><td>To show you agreed, and to ask again if the policy changes in a big way.</td></tr>
+              <tr><td>Roommate habits you choose to share (sleep time, tidiness, smoking, noise, study time) and your first name</td><td>To suggest compatible roommates to other students who also joined. They are never used with gender, relationship status or nationality. You can delete them at any time.</td></tr>
               <tr><td>Profile details you choose to add: phone, date of birth, gender, university, job, hobbies, photo</td><td>To show your profile and to suggest compatible roommates.</td></tr>
               <tr><td>Listings, photos, favourites, feed posts, friend requests, roommate requests</td><td>To run the marketplace and social features.</td></tr>
               <tr><td>Messages and attachments you send in chat</td><td>To deliver them to the person you are talking to.</td></tr>

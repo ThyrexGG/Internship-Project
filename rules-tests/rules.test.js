@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, collectionGroup, addDoc, arrayUnion } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, collectionGroup, addDoc, arrayUnion, query, where } from 'firebase/firestore'
 import { ref, uploadBytes, deleteObject, getBytes } from 'firebase/storage'
 
 let env
@@ -141,6 +141,41 @@ test('identity requests: you create your own, only admins decide', async () => {
   await assertFails(updateDoc(doc(stu, 'verification_requests/r1'), { status: 'approved' }))
   await assertFails(getDoc(doc(as('bob').firestore(), 'verification_requests/r1')))
   await assertSucceeds(updateDoc(doc(admin().firestore(), 'verification_requests/r1'), { status: 'approved' }))
+})
+
+// ---------------- roommate matching ----------------
+const habits = { sleep: 'early', cleanliness: 4, smoking: 'no', noise: 'quiet', study: 'evening' }
+const profile = uid => ({ uid, optedIn: true, displayName: 'Ann', ...habits, updatedAt: 'now' })
+
+test('roommate profiles: habits only, shown only if you opted in', async () => {
+  await assertFails(setDoc(doc(as('ann').firestore(), 'roommate_profiles/ann'), { ...profile('ann'), gender: 'Female' }))
+  await assertFails(setDoc(doc(as('ann').firestore(), 'roommate_profiles/ann'), { ...profile('ann'), relationship: 'Single' }))
+  await assertFails(setDoc(doc(as('bob').firestore(), 'roommate_profiles/ann'), profile('ann')))
+  await assertSucceeds(setDoc(doc(as('ann').firestore(), 'roommate_profiles/ann'), profile('ann')))
+  await assertSucceeds(getDoc(doc(as('bob').firestore(), 'roommate_profiles/ann')))
+  await assertSucceeds(getDocs(query(collection(as('bob').firestore(), 'roommate_profiles'), where('optedIn', '==', true))))
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'roommate_profiles/ann')))
+  await seed(db => setDoc(doc(db, 'roommate_profiles/cat'), { ...profile('cat'), optedIn: false }))
+  await assertFails(getDoc(doc(as('bob').firestore(), 'roommate_profiles/cat')))
+  await assertSucceeds(getDoc(doc(as('cat').firestore(), 'roommate_profiles/cat')))
+  await assertFails(deleteDoc(doc(as('bob').firestore(), 'roommate_profiles/ann')))
+  await assertSucceeds(deleteDoc(doc(as('ann').firestore(), 'roommate_profiles/ann')))
+})
+
+test('roommate requests: you ask, only they answer, both can see it', async () => {
+  const ann = as('ann').firestore()
+  const bob = as('bob').firestore()
+  await assertFails(setDoc(doc(ann, 'roommate_matches/ann_bob'), { fromUid: 'ann', toUid: 'bob', status: 'accepted' }))
+  await assertFails(setDoc(doc(ann, 'roommate_matches/bob_ann'), { fromUid: 'bob', toUid: 'ann', status: 'pending' }))
+  await assertFails(setDoc(doc(ann, 'roommate_matches/ann_ann'), { fromUid: 'ann', toUid: 'ann', status: 'pending' }))
+  await assertSucceeds(setDoc(doc(ann, 'roommate_matches/ann_bob'), { fromUid: 'ann', toUid: 'bob', status: 'pending' }))
+  await assertFails(updateDoc(doc(ann, 'roommate_matches/ann_bob'), { status: 'accepted' })) // cannot accept your own request
+  await assertFails(updateDoc(doc(as('cat').firestore(), 'roommate_matches/ann_bob'), { status: 'accepted' }))
+  await assertFails(updateDoc(doc(bob, 'roommate_matches/ann_bob'), { status: 'accepted', fromUid: 'cat' }))
+  await assertSucceeds(updateDoc(doc(bob, 'roommate_matches/ann_bob'), { status: 'accepted', respondedAt: 'now' }))
+  await assertSucceeds(getDocs(query(collection(bob, 'roommate_matches'), where('toUid', '==', 'bob'))))
+  await assertSucceeds(getDocs(query(collection(ann, 'roommate_matches'), where('fromUid', '==', 'ann'))))
+  await assertFails(getDoc(doc(as('cat').firestore(), 'roommate_matches/ann_bob')))
 })
 
 // ---------------- storage ----------------

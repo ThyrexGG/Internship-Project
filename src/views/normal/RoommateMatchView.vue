@@ -1,439 +1,376 @@
 <template>
-  <div class="roommate-match-page">
-    
-    <!-- No real roommate profiles exist yet -->
-    <div v-if="!currentProfile" class="roommate-empty">
-      <h1 class="page-title">Find Roommate</h1>
-      <p>There are no roommate profiles yet.</p>
-      <p>You can still apply to share a room from a listing page.</p>
-      <div class="roommate-empty-actions">
-        <button type="button" class="btn-outline" @click="$router.go(-1)">Go back</button>
-        <button type="button" class="btn-black" @click="$router.push('/search')">Browse homes</button>
-      </div>
-    </div>
+  <div class="rm-page">
+    <header class="rm-header">
+      <button type="button" class="rm-back" aria-label="Go back" @click="$router.go(-1)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6" /></svg>
+      </button>
+      <h1>Find a roommate</h1>
+    </header>
 
-    <template v-else>
-    <!-- Left Column: Details -->
-    <div class="details-panel">
-      
-      <!-- Top Action -->
-      <div class="top-nav">
-        <button class="back-btn" @click="$router.go(-1)" aria-label="Go back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-      </div>
+    <main class="rm-main">
+      <p v-if="state === 'loading'" class="rm-note" role="status">Loading…</p>
 
-      <div class="scroll-content">
-        <!-- Header -->
-        <h1 class="page-title">Find Roommate</h1>
-        <h2 class="profile-name">{{ currentProfile.name }}</h2>
-        <p class="sample-profile-tag">Sample profile — not a real person</p>
+      <section v-else-if="state === 'signedOut'" class="rm-card">
+        <h2>Sign in first</h2>
+        <p>Roommate matching is for signed-in students.</p>
+        <button type="button" class="rm-btn primary" @click="$router.push('/login')">Sign in</button>
+      </section>
 
-        <!-- Personal Details -->
-        <section class="info-section">
-          <h3 class="section-title">Personal Details</h3>
-          
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="roommate-first-name">First Name</label>
-              <input id="roommate-first-name" type="text" :value="currentProfile.firstName" readonly />
+      <p v-else-if="state === 'error'" class="rm-note rm-error" role="alert">
+        Something went wrong. Check your connection and try again.
+        <button type="button" class="rm-btn" @click="load">Try again</button>
+      </p>
+
+      <template v-else>
+        <p v-if="message" class="rm-note" role="status">{{ message }}</p>
+
+        <!-- Step 1: take part (or not) -->
+        <section class="rm-card">
+          <h2>{{ mine ? 'Your habits' : 'Share your habits to find a roommate' }}</h2>
+          <p class="rm-privacy">
+            Other students who also joined see your <strong>first name and these five answers</strong>, nothing else.
+            HomeSweet never uses or shows gender, relationship status or nationality for matching.
+            You can leave at any time. <router-link to="/privacy">Privacy Policy</router-link>
+          </p>
+          <form class="rm-form" @submit.prevent="save">
+            <label v-for="habit in habitList" :key="habit.key">
+              <span>{{ habit.label }}</span>
+              <select v-model="form[habit.key]" required>
+                <option value="" disabled>Choose…</option>
+                <option v-for="option in habit.options" :key="option.value" :value="option.value">{{ option.label }}</option>
+              </select>
+            </label>
+            <div class="rm-actions">
+              <button type="submit" class="rm-btn primary" :disabled="saving">{{ mine ? 'Save my habits' : 'Join roommate matching' }}</button>
+              <button v-if="mine" type="button" class="rm-btn" :disabled="saving" @click="leave">Leave and delete my habits</button>
             </div>
-            <div class="form-group">
-              <label for="roommate-last-name">Last Name</label>
-              <input id="roommate-last-name" type="text" :value="currentProfile.lastName" readonly />
-            </div>
-          </div>
+          </form>
         </section>
 
-        <!-- Hobbies -->
-        <section class="info-section">
-          <h3 class="section-title">Hobbies</h3>
-          <div class="hobbies-grid">
-            <div class="hobby-pill" v-for="hobby in currentProfile.hobbies" :key="hobby.name">
-              <span class="h-icon" v-html="hobby.icon"></span>
-              {{ hobby.name }}
-            </div>
-          </div>
+        <!-- Answers waiting for me -->
+        <section v-if="incoming.length" class="rm-card">
+          <h2>Requests to you</h2>
+          <ul class="rm-list">
+            <li v-for="item in incoming" :key="item.id" class="rm-row">
+              <div>
+                <strong>{{ item.name }}</strong>
+                <span class="rm-sub">wants to be your roommate</span>
+              </div>
+              <div class="rm-actions">
+                <button type="button" class="rm-btn primary" :disabled="busyId === item.id" @click="respond(item, 'accepted')">Accept</button>
+                <button type="button" class="rm-btn" :disabled="busyId === item.id" @click="respond(item, 'declined')">Decline</button>
+              </div>
+            </li>
+          </ul>
         </section>
-      </div>
 
-      <!-- Bottom Action Bar -->
-      <div class="bottom-actions">
-        <div class="secondary-actions-row">
-          <button class="btn-outline" @click="nextProfile">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-            Find Someone Else
-          </button>
-        </div>
-        <button class="btn-black" @click="requestRoommate">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-          Request as Roommate
-        </button>
-      </div>
-    </div>
+        <!-- Both agreed: now chat is open -->
+        <section v-if="matched.length" class="rm-card">
+          <h2>Your matches</h2>
+          <ul class="rm-list">
+            <li v-for="item in matched" :key="item.uid" class="rm-row">
+              <strong>{{ item.name }}</strong>
+              <button type="button" class="rm-btn primary" @click="openChat(item)">Open chat</button>
+            </li>
+          </ul>
+        </section>
 
-    <!-- Right Column: Photo -->
-    <div class="photo-panel">
-      <!-- Story Progress Indicators -->
-      <div class="story-progress">
-        <div class="progress-bar" v-for="(_, index) in profiles" :key="index" :class="{ active: index === currentIndex }"></div>
-      </div>
-      
-      <!-- Image -->
-      <img :src="currentProfile.image" alt="Profile Photo" class="profile-image" />
-      <span class="sample-photo-tag">Sample profile</span>
-    </div>
-    </template>
-
-    <!-- Non-blocking feedback toast -->
-    <div v-if="showToast" class="roommate-toast">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5">
-        <path d="M20 6L9 17l-5-5"/>
-      </svg>
-      <span>{{ toastMsg }}</span>
-    </div>
-
+        <!-- Step 2: suggestions -->
+        <section v-if="mine" class="rm-card">
+          <h2>Students with similar habits</h2>
+          <p v-if="!suggestions.length" class="rm-sub">Nobody else has joined yet. Check back later.</p>
+          <ul class="rm-list">
+            <li v-for="entry in suggestions" :key="entry.profile.uid" class="rm-row rm-suggestion">
+              <div class="rm-who">
+                <strong>{{ entry.profile.displayName }}</strong>
+                <span class="rm-score" :aria-label="`${entry.score} percent match`">{{ entry.score }}% match</span>
+                <span v-if="entry.same.length" class="rm-sub">Same: {{ entry.same.map(labelOf).join(', ') }}</span>
+                <span v-if="entry.differ.length" class="rm-sub">Different: {{ entry.differ.map(labelOf).join(', ') }}</span>
+              </div>
+              <div class="rm-actions">
+                <span v-if="entry.state === 'sent'" class="rm-sub">Request sent</span>
+                <span v-else-if="entry.state === 'declined'" class="rm-sub">Declined</span>
+                <button v-else type="button" class="rm-btn primary" :disabled="busyId === entry.profile.uid" @click="ask(entry.profile)">Ask to be roommates</button>
+              </div>
+            </li>
+          </ul>
+          <p class="rm-sub">You can chat with someone only after you both agree.</p>
+        </section>
+      </template>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { DEMO_DATA } from '../../config/demo'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { auth, db } from '../../firebase'
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, limit } from 'firebase/firestore'
+import { HABITS, HABIT_KEYS, buildRoommateProfile, rankMatches, matchState, requestId, chatIdFor } from '../../services/roommateMatch'
+import { notifyUser } from '../../services/notifications'
+import { accountName } from '../../services/session'
 
-const toastMsg = ref('')
-const showToast = ref(false)
+const router = useRouter()
 
-const triggerToast = (msg) => {
-  toastMsg.value = msg
-  showToast.value = true
-  setTimeout(() => { showToast.value = false }, 3500)
+// 'loading' | 'ready' | 'signedOut' | 'error'
+const state = ref('loading')
+const message = ref('')
+const saving = ref(false)
+const busyId = ref('')
+const mine = ref(null)
+const others = ref([])
+const requests = ref([])
+const names = ref({})
+const form = reactive({ sleep: '', cleanliness: '', smoking: '', noise: '', study: '' })
+
+const LABELS = {
+  sleep: 'Sleep time',
+  cleanliness: 'Tidiness',
+  smoking: 'Smoking',
+  noise: 'Noise at home',
+  study: 'Best time to study'
 }
+const OPTION_LABELS = {
+  sleep: { early: 'Early (before 10 pm)', middle: 'Middle (10 pm to midnight)', late: 'Late (after midnight)' },
+  cleanliness: { 1: '1 – Relaxed', 2: '2', 3: '3 – Average', 4: '4', 5: '5 – Very tidy' },
+  smoking: { no: 'No smoking', outside: 'Only outside', yes: 'Smokes indoors' },
+  noise: { quiet: 'Quiet', some: 'Some noise is fine', lively: 'Lively' },
+  study: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' }
+}
+const habitList = HABIT_KEYS.map(key => ({
+  key,
+  label: LABELS[key],
+  options: HABITS[key].map(value => ({ value, label: OPTION_LABELS[key][value] }))
+}))
+const labelOf = key => LABELS[key]
 
-// Made-up people for local demos only (VUE_APP_DEMO_DATA=on)
-const SAMPLE_PROFILES = [
-  {
-    id: 1,
-    name: 'Emily Davis',
-    firstName: 'Emily',
-    lastName: 'Davis',
-    location: 'Phnom Penh Toul Kork',
-    hobbies: [
-      { name: 'Reading', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>' },
-      { name: 'Cooking', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>' },
-      { name: 'Travel', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>' }
-    ],
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&q=80'
-  },
-  {
-    id: 2,
-    name: 'Michael Chen',
-    firstName: 'Michael',
-    lastName: 'Chen',
-    location: 'BKK1, Phnom Penh',
-    hobbies: [
-      { name: 'Gaming', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><line x1="15" y1="13" x2="15.01" y2="13"></line><line x1="18" y1="11" x2="18.01" y2="11"></line><rect x="2" y="6" width="20" height="12" rx="2"></rect></svg>' },
-      { name: 'Music', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>' },
-      { name: 'Fitness', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M8 12h8"></path></svg>' }
-    ],
-    image: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=800&q=80'
-  },
-  {
-    id: 3,
-    name: 'Sarah Jenkins',
-    firstName: 'Sarah',
-    lastName: 'Jenkins',
-    location: 'Tonle Bassac, Phnom Penh',
-    hobbies: [
-      { name: 'Art', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>' },
-      { name: 'Yoga', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></svg>' },
-      { name: 'Hiking', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>' }
-    ],
-    image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=800&q=80'
+const uid = () => auth.currentUser?.uid || ''
+
+const suggestions = computed(() => {
+  if (!mine.value) return []
+  return rankMatches(mine.value, others.value).map(entry => ({
+    ...entry,
+    state: matchState(uid(), entry.profile.uid, requests.value)
+  })).filter(entry => entry.state !== 'matched' && entry.state !== 'received')
+})
+
+const incoming = computed(() => requests.value
+  .filter(r => r.toUid === uid() && r.status === 'pending')
+  .map(r => ({ id: r.id, uid: r.fromUid, name: names.value[r.fromUid] || 'A student', request: r })))
+
+const matched = computed(() => {
+  const seen = new Set()
+  return requests.value
+    .filter(r => r.status === 'accepted')
+    .map(r => (r.fromUid === uid() ? r.toUid : r.fromUid))
+    .filter(other => !seen.has(other) && seen.add(other))
+    .map(other => ({ uid: other, name: names.value[other] || 'Your match' }))
+})
+
+async function load () {
+  state.value = 'loading'
+  try {
+    await auth.authStateReady()
+    if (!uid()) {
+      state.value = 'signedOut'
+      return
+    }
+    const [own, everyone, sent, received] = await Promise.all([
+      getDoc(doc(db, 'roommate_profiles', uid())),
+      getDocs(query(collection(db, 'roommate_profiles'), where('optedIn', '==', true), limit(100))),
+      getDocs(query(collection(db, 'roommate_matches'), where('fromUid', '==', uid()))),
+      getDocs(query(collection(db, 'roommate_matches'), where('toUid', '==', uid())))
+    ])
+    mine.value = own.exists() && own.data().optedIn ? own.data() : null
+    if (mine.value) for (const key of HABIT_KEYS) form[key] = mine.value[key]
+    others.value = everyone.docs.map(d => d.data())
+    requests.value = [...sent.docs, ...received.docs].map(d => ({ id: d.id, ...d.data() }))
+    const map = {}
+    for (const p of others.value) map[p.uid] = p.displayName
+    names.value = map
+    // Someone who asked me but has since left still needs a name
+    for (const r of requests.value) {
+      if (r.fromName && !names.value[r.fromUid]) names.value[r.fromUid] = r.fromName
+      if (r.toName && !names.value[r.toUid]) names.value[r.toUid] = r.toName
+    }
+    state.value = 'ready'
+  } catch (err) {
+    console.warn('Roommate matching not loaded:', err.code || err.message)
+    state.value = 'error'
   }
-]
-
-const profiles = ref(DEMO_DATA ? SAMPLE_PROFILES : [])
-const currentIndex = ref(0)
-const currentProfile = computed(() => profiles.value[currentIndex.value] || null)
-
-const nextProfile = () => {
-  currentIndex.value = (currentIndex.value + 1) % profiles.value.length
 }
 
-// Sample people cannot receive anything, so nothing is sent or saved
-const requestRoommate = () => {
-  triggerToast('This is a sample profile, so no request was sent.')
-  nextProfile()
+async function save () {
+  saving.value = true
+  message.value = ''
+  try {
+    const name = ((await accountName()) || '').split(' ')[0]
+    const profile = buildRoommateProfile(uid(), name, { ...form, cleanliness: Number(form.cleanliness) })
+    if (!profile) {
+      message.value = 'Please answer all five questions.'
+      return
+    }
+    await setDoc(doc(db, 'roommate_profiles', uid()), profile)
+    message.value = 'Saved. You can now see and be seen by other students.'
+    await load()
+  } catch (err) {
+    console.warn('Habits not saved:', err.code || err.message)
+    message.value = 'Your habits were not saved. Please try again.'
+  } finally {
+    saving.value = false
+  }
 }
+
+async function leave () {
+  saving.value = true
+  try {
+    await deleteDoc(doc(db, 'roommate_profiles', uid()))
+    for (const key of HABIT_KEYS) form[key] = ''
+    message.value = 'Your habits were deleted.'
+    await load()
+  } catch (err) {
+    console.warn('Habits not deleted:', err.code || err.message)
+    message.value = 'Your habits were not deleted. Please try again.'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function ask (profile) {
+  busyId.value = profile.uid
+  message.value = ''
+  try {
+    const myName = (await accountName()) || mine.value.displayName
+    await setDoc(doc(db, 'roommate_matches', requestId(uid(), profile.uid)), {
+      fromUid: uid(),
+      toUid: profile.uid,
+      fromName: mine.value.displayName,
+      toName: profile.displayName,
+      status: 'pending',
+      createdAt: new Date().toISOString()
+    })
+    try {
+      await notifyUser(profile.uid, { type: 'system', title: 'Roommate request', desc: `${myName} would like to be your roommate. Open Find a roommate to answer.` })
+    } catch (err) {
+      console.warn('Request notice not sent:', err.code || err.message)
+    }
+    await load()
+  } catch (err) {
+    console.warn('Request not sent:', err.code || err.message)
+    message.value = 'Your request was not sent. Please try again.'
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function respond (item, status) {
+  busyId.value = item.id
+  message.value = ''
+  try {
+    await updateDoc(doc(db, 'roommate_matches', item.id), { status, respondedAt: new Date().toISOString() })
+    if (status === 'accepted') {
+      // Both have now agreed, so the chat is created and opens
+      const myName = mine.value.displayName
+      await setDoc(doc(db, 'chats', chatIdFor(uid(), item.uid)), {
+        participants: [uid(), item.uid],
+        participantNames: { [uid()]: myName, [item.uid]: item.name },
+        lastMessage: 'You are matched as roommates. Say hello!',
+        updatedAt: new Date().toISOString()
+      }, { merge: true })
+      try {
+        await notifyUser(item.uid, { type: 'system', title: 'Roommate match', desc: `${myName} accepted. You can chat now.` })
+      } catch (err) {
+        console.warn('Answer notice not sent:', err.code || err.message)
+      }
+    }
+    await load()
+  } catch (err) {
+    console.warn('Answer not saved:', err.code || err.message)
+    message.value = 'Your answer was not saved. Please try again.'
+  } finally {
+    busyId.value = ''
+  }
+}
+
+function openChat (item) {
+  router.push({ path: '/chat', query: { userId: item.uid, contact: item.name } })
+}
+
+onMounted(load)
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
-
-*, *::before, *::after { box-sizing: border-box; }
-
-.roommate-match-page {
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  display: flex;
-  background: #fff;
+.rm-page {
+  min-height: 100vh;
+  background: #FAF8F5;
   color: #2A2421;
+  font-family: 'DM Sans', sans-serif;
 }
-
-.roommate-empty {
-  margin: auto;
-  max-width: 420px;
-  padding: 32px 24px;
-  text-align: center;
+.rm-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px max(16px, env(safe-area-inset-left, 0px));
+  background: #5C4E4E;
+  color: #fff;
 }
-.roommate-empty p { margin-bottom: 8px; color: #6B5D5D; }
-.roommate-empty-actions { display: flex; gap: 12px; margin-top: 20px; }
-.roommate-empty-actions button { padding: 0 20px; }
-
-.sample-profile-tag,
-.sample-photo-tag {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 50px;
-  background: #FEF3C7;
-  color: #92400E;
-  font-size: 0.78rem;
-  font-weight: 700;
+.rm-header h1 { font-size: 1.3rem; margin: 0; }
+.rm-back {
+  width: 38px; height: 38px;
+  border: none; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
 }
-.sample-profile-tag { margin: -8px 0 20px; }
-.sample-photo-tag { position: absolute; left: 16px; bottom: 16px; z-index: 2; }
-
-/* ── LEFT COLUMN ── */
-.details-panel {
-  flex: 1;
+.rm-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px max(16px, env(safe-area-inset-left, 0px)) 60px;
   display: flex;
   flex-direction: column;
-  position: relative;
+  gap: 16px;
+}
+.rm-card {
   background: #fff;
-  border-right: 1px solid #EDE8E3;
-  z-index: 10;
+  border: 1px solid #EDE8E3;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(42, 36, 33, 0.05);
 }
-
-.top-nav {
-  padding: 32px 40px;
-}
-.back-btn {
-  width: 48px; height: 48px; border-radius: 50%;
-  background: #5C4E4E; border: none; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.15s ease;
-}
-.back-btn:hover {
-  background: #473B3B;
-}
-
-.scroll-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 40px 40px;
-}
-.scroll-content::-webkit-scrollbar { display: none; }
-
-.page-title { font-size: 2.2rem; font-weight: 700; color: #2A2421; margin-bottom: 12px; }
-.profile-name { font-size: 1.6rem; font-weight: 700; color: #5C4E4E; margin-bottom: 20px; }
-
-.info-section { margin-bottom: 24px; }
-.section-title { font-size: 1.2rem; font-weight: 700; color: #2A2421; margin-bottom: 12px; }
-
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.form-group { display: flex; flex-direction: column; gap: 6px; }
-.form-group label { font-size: 0.85rem; font-weight: 600; color: #5C4E4E; }
-.form-group input {
-  height: 44px;
-  padding: 0 16px;
+.rm-card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.rm-privacy { font-size: 0.85rem; color: #5C4E4E; line-height: 1.5; margin: 0 0 14px; }
+.rm-note { padding: 12px 14px; border-radius: 12px; background: #F2EDE9; font-size: 0.9rem; margin: 0; }
+.rm-error { background: #FEE2E2; color: #991B1B; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.rm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.rm-form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; font-weight: 600; }
+.rm-form select {
+  height: 42px;
+  padding: 0 12px;
   border: 1.5px solid #EDE8E3;
-  border-radius: 12px;
-  font-size: 0.95rem;
-  color: #2A2421;
-  font-family: inherit;
+  border-radius: 10px;
+  background: #FAF8F5;
+  font: inherit;
   font-weight: 500;
-  outline: none;
-  background: #FAF8F5;
-  transition: all 0.15s ease;
 }
-.form-group input:read-only { color: #2A2421; }
-
-.pill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.info-pill {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 18px; border: 1px solid rgba(220, 214, 205, 0.8); border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(42, 36, 33, 0.04);
-  font-size: 0.92rem; font-weight: 600; color: #2A2421;
+.rm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; grid-column: 1 / -1; }
+.rm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rm-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border: 1px solid #EDE8E3; border-radius: 12px;
 }
-
-.hobbies-grid { display: flex; flex-wrap: wrap; gap: 10px; }
-.hobby-pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 16px; border: 1px solid rgba(220, 214, 205, 0.8); border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(42, 36, 33, 0.04);
-  font-size: 0.88rem; font-weight: 600; color: #2A2421;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+.rm-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rm-score { font-weight: 700; color: #047857; font-size: 0.9rem; }
+.rm-sub { font-size: 0.8rem; color: #6B5D5D; }
+.rm-btn {
+  padding: 9px 16px;
+  border: 1px solid #5C4E4E;
+  border-radius: 50px;
+  background: #fff;
+  color: #5C4E4E;
+  font: inherit; font-size: 0.85rem; font-weight: 700;
+  cursor: pointer;
 }
-.hobby-pill:hover {
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 8px rgba(42, 36, 33, 0.08);
-}
-.h-icon { display: flex; align-items: center; color: #5C4E4E; }
-
-.bottom-actions {
-  padding: 24px 40px 36px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(220, 214, 205, 0.7);
-  box-shadow: 0 -4px 16px rgba(42, 36, 33, 0.03);
-  display: flex; gap: 12px;
-  align-items: center;
-}
-.btn-outline {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 48px; border: 1px solid rgba(220, 214, 205, 0.85); border-radius: 12px;
-  background: #fff; color: #5C4E4E; font-size: 0.92rem; font-weight: 700; cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(42, 36, 33, 0.04);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  white-space: nowrap;
-}
-.btn-outline:hover {
-  background: #FAF8F5;
-  border-color: #5C4E4E;
-  transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 12px rgba(92, 78, 78, 0.12);
-}
-
-.btn-black {
-  flex: 1.5; display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 48px; border: 1px solid #4a3e3e; border-radius: 12px;
-  background: #5C4E4E; color: #fff; font-size: 0.92rem; font-weight: 700; cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(92, 78, 78, 0.28);
-}
-.btn-black:hover {
-  background: #473B3B;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 20px rgba(92, 78, 78, 0.35);
-  transform: translateY(-2px);
-}
-
-.btn-icon {
-  width: 48px; height: 48px; border-radius: 50%;
-  background: #5C4E4E; border: 1px solid #4a3e3e; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(92, 78, 78, 0.25);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.btn-icon:hover {
-  background: #473B3B;
-  transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 18px rgba(92, 78, 78, 0.35);
-}
-
-/* ── RIGHT COLUMN ── */
-.photo-panel {
-  flex: 1;
-  position: relative;
-  background: #2A2421;
-  overflow: hidden;
-}
-
-.profile-image {
-  width: 100%; height: 100%; object-fit: cover;
-  display: block;
-}
-
-.story-progress {
-  position: absolute; top: 16px; left: 16px; right: 16px;
-  display: flex; gap: 6px; z-index: 10;
-}
-.progress-bar {
-  flex: 1; height: 4px; background: rgba(255,255,255,0.4);
-  border-radius: 2px;
-}
-.progress-bar.active { background: #fff; }
-
-/* ── RESPONSIVE ── */
-@media (max-width: 900px) {
-  .roommate-match-page {
-    flex-direction: column;
-    overflow-y: auto;
-    height: auto;
-    min-height: 100dvh;
-  }
-  
-  .photo-panel {
-    flex: none; width: 100%; height: 50vh; min-height: 400px;
-    order: -1; /* Move photo to top */
-  }
-  
-  .details-panel {
-    max-width: 100%; border-right: none;
-    border-radius: 24px 24px 0 0;
-    margin-top: -24px;
-  }
-  
-  .top-nav { padding: 18px 20px; }
-  .scroll-content { padding: 0 20px 20px; }
-  .bottom-actions {
-    padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-    flex-direction: column;
-    gap: 10px;
-  }
-  .secondary-actions-row {
-    width: 100%;
-    display: flex;
-    gap: 10px;
-  }
-  .secondary-actions-row .btn-outline {
-    flex: 1;
-    min-width: 0;
-  }
-  .btn-black {
-    width: 100%;
-    min-width: 0;
-  }
-}
-
-@media (max-width: 500px) {
-  .photo-panel {
-    height: 42vh;
-    min-height: 320px;
-  }
-  .scroll-content {
-    padding: 0 16px 16px;
-  }
-  .bottom-actions {
-    padding: 14px 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-.roommate-toast {
-  position: fixed;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #2A2421;
-  color: #fff;
-  padding: 12px 24px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  box-shadow: var(--shadow-elevation-4, 0 10px 25px rgba(42, 36, 33, 0.3));
-  z-index: 99999;
-  animation: fadeInToast 0.25s ease-out;
-}
-
-@keyframes fadeInToast {
-  from { opacity: 0; transform: translate(-50%, 15px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
+.rm-btn.primary { background: #5C4E4E; color: #fff; }
+.rm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>
