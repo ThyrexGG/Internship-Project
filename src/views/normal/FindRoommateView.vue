@@ -45,22 +45,9 @@
         
         <h4 class="sub-heading">House detail</h4>
         <div class="house-detail-icons">
-          <div class="d-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg><span>2/4 pax</span></div>
           <div class="d-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>{{ property.beds }} bed</span></div>
           <div class="d-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span>{{ property.baths }} bath</span></div>
-          <div class="d-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg><span>1 int</span></div>
-          <div class="d-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg><span>{{ property.sqft }}m</span></div>
-        </div>
-
-        <h4 class="sub-heading">Room Available</h4>
-        <div class="rooms-grid">
-          <button v-for="room in ['101A','101B','101C','102A','102B','102C','103A','103B','103C','104A','104B','104C']" 
-                  :key="room" 
-                  class="room-pill"
-                  :class="{ selected: selectedRoom === room }"
-                  @click="selectedRoom = room">
-            {{ room }}
-          </button>
+          <div v-if="property.sqft" class="d-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg><span>{{ property.sqft }} m²</span></div>
         </div>
       </section>
 
@@ -197,7 +184,7 @@
     <!-- Footer Action Bar -->
     <footer class="bottom-action-bar">
       <div class="payment-info">
-        <span class="payment-label">Monthly rent after sharing:</span>
+        <span class="payment-label">Estimated rent if shared by two:</span>
         <div class="payment-val">
            <span class="p-amount">${{ Math.round(property.price / 2) }}</span><span class="p-period">/mo</span>
         </div>
@@ -225,7 +212,6 @@ const route = useRoute()
 const router = useRouter()
 const { property, status: listingStatus, reload } = useListing(route.params.id)
 
-const selectedRoom = ref('101A')
 const isSubmitting = ref(false)
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -281,7 +267,6 @@ const handleSubmit = async () => {
       propertyId: property.value.id,
       propertyName: property.value.name,
       propertyLocation: property.value.location,
-      selectedRoom: selectedRoom.value,
       price: monthlySharePrice,
       isRoommateSharing: true,
       applicantId: auth.currentUser.uid, // required by firestore.rules
@@ -305,8 +290,8 @@ const handleSubmit = async () => {
       await notifyUser(landlordId, {
         type: 'booking',
         title: 'New Roommate Application',
-        desc: `${applicantName} applied for room ${selectedRoom.value} in ${property.value.name}.`,
-        roomName: `${property.value.name}, Room ${selectedRoom.value}`,
+        desc: `${applicantName} applied to share ${property.value.name}.`,
+        roomName: property.value.name,
         amount: `$${monthlySharePrice}`,
         applicationId: docRef.id,
         propertyId: property.value.id
@@ -343,8 +328,7 @@ HOMESWEET RESIDENTIAL ROOMMATE LEASE APPLICATION
 Date: ${new Date().toLocaleDateString()}
 Property: ${property.value.name}
 Location: ${property.value.location}
-Selected Room: ${selectedRoom.value}
-Monthly Rent (Share): $${Math.round(property.value.price / 2)}.00 / month
+Estimated rent if shared by two people: $${Math.round(property.value.price / 2)}.00 / month
 
 APPLICANT INFORMATION:
 Name: ${applicantName}
@@ -515,15 +499,15 @@ Date: _______________________
 
 /* House Info */
 .house-detail-icons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 24px;
 }
 .d-icon {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  padding: 14px 10px;
-  border: 1px solid rgba(237, 232, 227, 0.95); border-radius: 12px;
+  display: inline-flex; flex-direction: row; align-items: center; gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid rgba(237, 232, 227, 0.95); border-radius: 50px;
   background: #FAF8F5;
   font-size: 0.85rem; font-weight: 600; color: #2A2421;
   box-shadow: var(--shadow-elevation-1-specular, 0 1px 3px rgba(42, 36, 33, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95));
@@ -534,30 +518,6 @@ Date: _______________________
   background: #ffffff;
   transform: translateY(-2px);
   box-shadow: var(--shadow-elevation-2-specular, 0 6px 16px rgba(42, 36, 33, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1));
-}
-
-.rooms-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 10px;
-  max-width: 100%;
-}
-.room-pill {
-  background: #ffffff; border: 1.5px solid #dcd8d3; border-radius: 10px;
-  padding: 10px 12px; font-size: 0.86rem; font-weight: 700; color: #475569;
-  cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: inherit; text-align: center;
-  box-shadow: var(--shadow-elevation-1-specular, 0 1px 3px rgba(42, 36, 33, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9));
-}
-.room-pill:hover {
-  border-color: #5C4E4E; color: #1e1b18; background: #FAF8F5;
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-elevation-2-specular, 0 4px 12px rgba(42, 36, 33, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95));
-}
-.room-pill.selected {
-  border-color: #5C4E4E; color: #ffffff; background: #5C4E4E;
-  box-shadow: 0 4px 14px rgba(92, 78, 78, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
 }
 
 /* Photos */
@@ -798,27 +758,11 @@ Date: _______________________
     margin-bottom: 36px;
   }
   .house-detail-icons {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
   }
   .d-icon {
-    width: 100%;
-    height: 58px;
-    min-width: 0;
-    padding: 6px 2px;
-    font-size: 0.58rem;
-  }
-  .rooms-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    max-width: none;
-  }
-  .room-pill {
-    width: 100%;
-    padding: 10px 6px;
-    text-align: center;
+    padding: 8px 13px;
+    font-size: 0.84rem;
   }
   .photos-container {
     margin: 0 -20px;
@@ -909,12 +853,6 @@ Date: _______________________
   .main-content {
     padding-left: 14px;
     padding-right: 14px;
-  }
-  .house-detail-icons {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .rooms-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .photos-container {
     margin-left: -14px;
